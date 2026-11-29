@@ -463,8 +463,8 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
     </div>
     <div class="card stack">
       <h2 style="font-size:18px">Rappels</h2>
-      <div class="note">Une page web ne peut pas envoyer de notification quand elle est fermée. Quand Rahim est ouvert, il joue l'adhan ou le bip choisi pour chaque prière. Quand il est fermé, ce sont les alertes du calendrier qui prennent le relais, avec le son d'alerte du téléphone : ce bouton y ajoute, sur un an et pour votre ville, les prières dont le rappel n'est pas « Aucune notification » (avec le rappel avant la prière s'il est choisi), et les invocations du soir à 23 h. Refaites-le après avoir changé vos réglages.</div>
-      <button class="btn" id="ics">Mettre mes rappels dans le calendrier</button>
+      <div class="note">Les prières sont annoncées par les notifications de Rahim (Plus › Réglages › Adhan). Ce bouton ajoute seulement à votre calendrier un rappel quotidien des invocations du soir, à 23 h.</div>
+      <button class="btn" id="ics">Ajouter le rappel du soir au calendrier</button>
     </div>
     <div class="card stack">
       <h2 style="font-size:18px">Mes données</h2>
@@ -1235,10 +1235,6 @@ $("ics").onclick=()=>{const z=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d
   const app=location.href.split("#")[0]+"#duas",now=z(new Date()),t0=today(),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Rahim//FR","CALSCALE:GREGORIAN"];
   const ev=(uid,start,sum,extra)=>L.push("BEGIN:VEVENT","UID:"+uid+"@carnet-priere","DTSTAMP:"+now,start,"DURATION:PT10M","SUMMARY:"+sum,"URL:"+app,...(extra||[]),
     "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+sum,"TRIGGER:PT0S","END:VALARM","END:VEVENT");
-  const A=S.adhan,pre=+A.pre||0,on=ADH_KEYS.map(k=>A[k]&&A[k]!=="off");
-    for(let i=0;i<365;i++){const d=addDays(t0,i),f=five(T(d));
-      f.forEach((at,j)=>{if(!on[j])return;ev(ADH_KEYS[j]+"-"+keyOf(d),"DTSTART:"+z(at),j===0?"Fajr · invocations du matin":PR[j],
-        pre?["BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+PR[j]+" dans "+pre+" min","TRIGGER:-PT"+pre+"M","END:VALARM"]:[])})}
   ev("soir-23h","DTSTART:"+keyOf(t0).replace(/-/g,"")+"T230000","Invocations du soir",["RRULE:FREQ=DAILY"]);
   L.push("END:VCALENDAR");deliver("rahim-rappels.ics",L.join("\r\n"),"text/calendar")};
 $("exp-json").onclick=()=>deliver("rahim-"+stamp()+".json",JSON.stringify(Object.assign({exported:new Date().toISOString()},S),null,1));
@@ -1466,7 +1462,7 @@ function adhSheet(i){const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.a
   const all=el("button","btn ghost","Appliquer ce choix aux 5 prières");all.style.width="100%";all.style.marginTop="6px";
   all.onclick=()=>{const t=adhType(i);ADH_KEYS.forEach(k=>S.adhan[k]=t);save();renderPrayers();adhClose()};
   const ok=el("button","btn","Fermer");ok.style.width="100%";ok.style.marginTop="8px";ok.onclick=adhClose;
-  sh.append(all,ok,el("div","note","Le son est joué quand Rahim est ouvert. Appli fermée : mettez vos rappels dans le calendrier (Plus › Réglages)."));
+  sh.append(all,ok,el("div","note","Le son est joué quand Rahim est ouvert. Appli fermée : activez les notifications (Plus › Réglages › Adhan)."));
   draw();bg.hidden=false}
 function adhClose(){adhStop();$("sheet-bg").hidden=true}
 $("sheet-bg").addEventListener("click",e=>{if(e.target.id==="sheet-bg")adhClose()});
