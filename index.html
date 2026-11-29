@@ -1483,10 +1483,11 @@ function adhSettings(){const B=$("adh-set");if(!B)return;B.textContent="";
   const d=el("div");d.style.flex="1";d.append(el("b",null,"Adhan spécial du Fajr"),el("div","note","Avec « As-salâtu khayrun min an-nawm » (voix de Malek Chebae)"));
   const tg=el("button","tog");tg.setAttribute("aria-pressed",S.adhan.fajrSp?"true":"false");tg.setAttribute("aria-label","Adhan spécial du Fajr");
   tg.onclick=()=>{S.adhan.fajrSp=S.adhan.fajrSp?0:1;save();adhSettings()};sw.append(d,tg);B.append(sw);
-  B.append(row("Rappel avant la prière",[["Aucun",0],["5 min",5],["10 min",10],["15 min",15],["30 min",30]],()=>+S.adhan.pre||0,v=>{S.adhan.pre=v}))}
+  B.append(row("Rappel avant la prière",[["Aucun",0],["5 min",5],["10 min",10],["15 min",15],["30 min",30]],()=>+S.adhan.pre||0,v=>{S.adhan.pre=v}));
+  if(typeof pushBlock==="function")pushBlock(B)}
 /* in-app banner and scheduler */
 let adhBarSound=false,adhBarT=0;
-function adhShow(title,sub,sound){$("adh-t").textContent=title;$("adh-s").textContent=sub||"";$("adh-x").textContent=sound?"Arrêter":"OK";
+function adhShow(title,sub,sound){$("adh-x").onclick=()=>{adhStop();adhHide()};$("adh-t").textContent=title;$("adh-s").textContent=sub||"";$("adh-x").textContent=sound?"Arrêter":"OK";
   adhBarSound=sound;$("adh-bar").hidden=false;clearTimeout(adhBarT);if(!sound)adhBarT=setTimeout(adhHide,60000)}
 function adhHide(){$("adh-bar").hidden=true;adhBarSound=false}
 $("adh-x").onclick=()=>{adhStop();adhHide()};
@@ -1501,6 +1502,54 @@ function adhTick(){const now=Date.now(),d=today(),f=five(T(d)),pre=+S.adhan.pre|
     if(pre){const lp=now-(at.getTime()-pre*60000),kp=k+"p";
       if(lp>=0&&lp<pre*60000&&!adhSeen(kp)){adhShow(PR[i]+" dans "+Math.max(1,Math.round((at-now)/60000))+" min","À "+hm(at),false);if(lp<120000&&t!=="notif")adhBeep()}}})}
 setInterval(adhTick,10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)adhTick()});setTimeout(adhTick,1500);
+
+/* ---------- Notifications quand Rahim est fermé (Web Push, service gratuit « rahim-adhan » sur Cloudflare) ---------- */
+const PUSH_URL="";
+const PUSH_DAYS=40,PUSH_KEY="rahim-push";
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const pushStandalone=()=>!/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+let pushInfo={};try{pushInfo=JSON.parse(localStorage.getItem(PUSH_KEY)||"{}")}catch(e){}
+const pushStore=()=>{try{localStorage.setItem(PUSH_KEY,JSON.stringify(pushInfo))}catch(e){}};
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+function pushEvents(){const ev=[],pre=+S.adhan.pre||0,now=Date.now(),t0=today();
+  for(let k=0;k<PUSH_DAYS;k++){const d=addDays(t0,k);five(T(d)).forEach((at,i)=>{const t=adhType(i);if(t==="off")return;
+    const ms=at.getTime(),m=Math.floor(ms/60000);if(ms>now-60000)ev.push([m,i,0,hm(at),t]);if(pre&&ms-pre*60000>now)ev.push([m-pre,i,pre,hm(at),t])})}
+  return ev}
+const pushSig=()=>keyOf(today())+JSON.stringify([S.adhan,S.loc,five(T(today())).map(x=>+x)]);
+async function pushSub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function pushSync(test){const sub=await pushSub();if(!sub){pushInfo.on=0;pushStore();return null}
+  const r=await fetch(PUSH_URL+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),ev:pushEvents(),test:!!test})});
+  if(!r.ok)throw new Error("sync");const j=await r.json();pushInfo.on=1;pushInfo.sig=pushSig();pushInfo.at=Date.now();pushStore();return j}
+async function pushEnable(){if(!PUSH_URL)return;
+  const p=await Notification.requestPermission();if(p!=="granted"){pushInfo.denied=1;pushStore();adhSettings();return}
+  const reg=await navigator.serviceWorker.ready,k=await (await fetch(PUSH_URL+"/key")).json();
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(k.key)});
+  await pushSync(true)}
+async function pushDisable(){const sub=await pushSub();if(sub){try{await fetch(PUSH_URL+"/unsub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON()})})}catch(e){}
+  try{await sub.unsubscribe()}catch(e){}}pushInfo.on=0;pushStore()}
+let pushT=0;
+function pushMaybe(){clearTimeout(pushT);if(!PUSH_URL||!pushInfo.on)return;
+  pushT=setTimeout(()=>{if(pushInfo.sig!==pushSig()||Date.now()-(pushInfo.at||0)>12*3600000)pushSync().catch(()=>{})},2500)}
+{const oSave=save;save=function(){const r=oSave.apply(this,arguments);pushMaybe();return r}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pushMaybe()});
+function pushBlock(B){const box=el("div","stack");box.style.cssText="border-top:1px solid var(--line);padding-top:12px;margin-top:4px";
+  box.append(el("b",null,"Notifications quand Rahim est fermé"));const note=t=>box.append(el("div","note",t));
+  const btn=(t,f,ghost)=>{const b=el("button","btn"+(ghost?" ghost":""),t);b.onclick=async()=>{b.disabled=true;try{await f()}catch(e){say("Les notifications n'ont pas pu être réglées. Vérifiez la connexion puis réessayez.")}adhSettings()};return b};
+  if(!PUSH_URL)note("Le service d'envoi des notifications est en cours d'installation.");
+  else if(!pushOK()||!pushStandalone())note("Ajoutez d'abord Rahim à l'écran d'accueil (bouton Partager de Safari, puis « Sur l'écran d'accueil »), et ouvrez-le depuis son icône.");
+  else if(Notification.permission==="denied")note("Les notifications sont refusées pour Rahim. Autorisez-les dans Réglages de l'iPhone › Notifications › Rahim.");
+  else if(pushInfo.on){note("Activées : une notification à l'heure de chaque prière (selon la cloche), même appli fermée, avec le son de l'iPhone. En la touchant, Rahim s'ouvre et vous propose l'adhan. Les rappels du calendrier ne sont plus nécessaires.");
+    const r=el("div","btns");r.append(btn("Envoyer un essai",()=>pushSync(true)),btn("Désactiver",pushDisable,true));box.append(r)}
+  else{note("Une notification à l'heure de chaque prière, même quand Rahim est fermé, selon le choix fait avec la cloche.");box.append(btn("Activer les notifications",pushEnable))}
+  B.append(box)}
+/* tap on a notification: offer the adhan (iPhone needs a tap before playing a sound) */
+function adhOffer(type,i,t){if(!(type==="court"||type==="adhan"||type==="bip")||!(i>=0&&i<5))return;if(Date.now()-t>20*60000)return;
+  adhShow("C'est l'heure de "+PR[i],"Touchez pour écouter l'adhan",false);clearTimeout(adhBarT);const x=$("adh-x");x.textContent="Écouter";
+  x.onclick=()=>{adhUnlock();adhPlay(type,i);adhBarSound=type!=="bip";x.textContent="Arrêter";x.onclick=()=>{adhStop();adhHide();x.onclick=()=>{adhStop();adhHide()}};if(type==="bip")setTimeout(adhHide,1500)}}
+{const q=new URLSearchParams(location.search);if(q.get("adhan")){adhOffer(q.get("adhan"),+q.get("i"),+q.get("t"));history.replaceState(null,"",location.pathname+location.hash)}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data&&e.data.adhan;if(d)adhOffer(d.type,+d.i,+d.t)});
+pushMaybe();
+
 adhSettings();
 
 /* ---------- routing ---------- */

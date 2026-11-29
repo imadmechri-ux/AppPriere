@@ -1,0 +1,120 @@
+// Rahim — service de notifications de prière (Web Push, RFC 8030/8291/8292), sans dépendance.
+// L'appli envoie la liste de ses prochains rappels ; chaque minute, le service envoie ceux de la minute.
+// Stockage (KV "RAHIM") : "vapid" = clés du service (créées au premier appel), "subs" = abonnements.
+const NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+const SUBJECT = "https://imadmechri-ux.github.io/AppPriere/";
+const MAX_EVENTS = 1200;
+
+const enc = new TextEncoder();
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const concat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" };
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", ...cors } });
+
+async function vapid(env) {
+  let v = await env.RAHIM.get("vapid", "json");
+  if (!v) {
+    const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const pub = await crypto.subtle.exportKey("raw", k.publicKey);
+    v = { pub: b64u(pub), jwk: await crypto.subtle.exportKey("jwk", k.privateKey) };
+    await env.RAHIM.put("vapid", JSON.stringify(v));
+  }
+  return v;
+}
+
+async function hkdf(salt, ikm, info, bytes) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, bytes * 8));
+}
+
+// RFC 8291 (aes128gcm)
+export async function encrypt(sub, payload) {
+  const ua = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const as = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", as.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, as.privateKey, 256));
+  const ikm = await hkdf(auth, shared, concat(enc.encode("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, concat(enc.encode(payload), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  return concat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
+}
+
+// RFC 8292 (VAPID)
+export async function vapidHeader(v, endpoint, now = Date.now()) {
+  const aud = new URL(endpoint).origin;
+  const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const body = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(now / 1000) + 12 * 3600, sub: SUBJECT })));
+  const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(head + "." + body));
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${v.pub}`;
+}
+
+const jwtCache = new Map();
+async function auth(v, endpoint) {
+  const aud = new URL(endpoint).origin, c = jwtCache.get(aud), now = Date.now();
+  if (c && c.until > now) return c.h;
+  const h = await vapidHeader(v, endpoint, now);
+  jwtCache.set(aud, { h, until: now + 6 * 3600 * 1000 });
+  return h;
+}
+
+async function push(v, sub, msg) {
+  const r = await fetch(sub.endpoint, {
+    method: "POST",
+    headers: { authorization: await auth(v, sub.endpoint), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "600", urgency: "high" },
+    body: await encrypt(sub, JSON.stringify(msg)),
+  });
+  return r.status;
+}
+
+// event: [minute (ms/60000), prayer index, minutes before (0 = at prayer time), "HH:MM", type]
+export function message(e) {
+  const [m, i, pre, at, type] = e, n = NAMES[i] || "Prière";
+  if (pre) return { title: `${n} dans ${pre} min`, body: `À ${at}`, tag: `pre-${m}`, i, type: "pre", t: m * 60000 };
+  const sound = type === "court" || type === "adhan";
+  return { title: `C'est l'heure de ${n}`, body: `Il est ${at}` + (sound ? " · Touchez pour écouter l'adhan" : ""), tag: `p-${m}`, i, type, t: m * 60000 };
+}
+
+async function loadSubs(env) { return (await env.RAHIM.get("subs", "json")) || {}; }
+async function idOf(endpoint) { return b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 22); }
+
+export default {
+  async fetch(req, env) {
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    const url = new URL(req.url);
+    if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
+    if (req.method === "POST" && (url.pathname === "/sub" || url.pathname === "/unsub")) {
+      let b; try { b = await req.json(); } catch { return json({ error: "json" }, 400); }
+      const sub = b && b.sub;
+      if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint)) return json({ error: "sub" }, 400);
+      const id = await idOf(sub.endpoint), subs = await loadSubs(env);
+      if (url.pathname === "/unsub") { delete subs[id]; await env.RAHIM.put("subs", JSON.stringify(subs)); return json({ ok: true }); }
+      if (!sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "keys" }, 400);
+      const ev = (Array.isArray(b.ev) ? b.ev : []).filter((e) => Array.isArray(e) && Number.isFinite(e[0])).slice(0, MAX_EVENTS);
+      subs[id] = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, ev, at: Date.now() };
+      await env.RAHIM.put("subs", JSON.stringify(subs));
+      if (b.test) { const v = await vapid(env); const s = await push(v, subs[id], { title: "Rahim", body: "Les notifications fonctionnent.", tag: "test", type: "test" }); return json({ ok: true, test: s }); }
+      return json({ ok: true, n: ev.length });
+    }
+    return json({ service: "rahim-adhan", ok: true });
+  },
+  async scheduled(ctrl, env, ctx) {
+    const m = Math.floor((ctrl.scheduledTime || Date.now()) / 60000);
+    const subs = await loadSubs(env);
+    const due = [];
+    for (const [id, s] of Object.entries(subs)) for (const e of s.ev || []) if (e[0] === m) due.push([id, s, e]);
+    if (!due.length) return;
+    const v = await vapid(env);
+    let gone = false;
+    await Promise.all(due.map(async ([id, s, e]) => {
+      try { const st = await push(v, s, message(e)); if (st === 404 || st === 410) { delete subs[id]; gone = true; } } catch (err) { console.log("push", err); }
+    }));
+    if (gone) await env.RAHIM.put("subs", JSON.stringify(subs));
+  },
+};

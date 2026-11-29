@@ -1,4 +1,4 @@
-const C="carnet-v30",SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","fonts/amiri-arabic-400-normal.woff2"];
+const C="carnet-v31",SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","fonts/amiri-arabic-400-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
@@ -6,3 +6,9 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
     e.respondWith(caches.open(C).then(c=>c.match(r).then(h=>h||fetch(r).then(n=>{c.put(r,n.clone());return n}))));return}
   if(u.origin!==location.origin||u.pathname.includes("/data/")||u.pathname.includes("/jeunes/"))return; // Quran text lives in IndexedDB
   e.respondWith(fetch(r.mode==="navigate"?r.url:r,{cache:"no-cache"}).then(n=>{if(n.ok){const k=n.clone();caches.open(C).then(c=>c.put(r,k))}return n}).catch(()=>caches.match(r,{ignoreSearch:true}).then(h=>h||caches.match("index.html"))))});
+/* Notifications de prière (Web Push) */
+self.addEventListener("push",e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={title:"Rahim",body:e.data?e.data.text():""}}
+  e.waitUntil(self.registration.showNotification(d.title||"Rahim",{body:d.body||"",tag:d.tag||undefined,icon:"icon-192.png",badge:"icon-192.png",data:d}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const d=e.notification.data||{},u=new URL("./",self.registration.scope);
+  if(d.type&&d.type!=="pre"&&d.type!=="test"){u.searchParams.set("adhan",d.type);u.searchParams.set("i",d.i);u.searchParams.set("t",d.t)}u.hash="prieres";
+  e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{for(const c of cs)if("focus" in c){c.postMessage({adhan:d});return c.focus()}return clients.openWindow(u.href)}))});

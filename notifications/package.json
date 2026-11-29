@@ -1,0 +1,7 @@
+{
+  "name": "rahim-adhan",
+  "private": true,
+  "description": "Notifications de prière pour l'appli Rahim (Web Push, gratuit sur Cloudflare Workers)",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}
