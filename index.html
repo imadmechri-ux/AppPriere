@@ -1504,7 +1504,7 @@ function adhTick(){const now=Date.now(),d=today(),f=five(T(d)),pre=+S.adhan.pre|
 setInterval(adhTick,10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)adhTick()});setTimeout(adhTick,1500);
 
 /* ---------- Notifications quand Rahim est fermé (Web Push, service gratuit « rahim-adhan » sur Cloudflare) ---------- */
-const PUSH_URL="";
+const PUSH_URL="https://rahim-adhan.imad-mechri.workers.dev";
 const PUSH_DAYS=40,PUSH_KEY="rahim-push";
 const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const pushStandalone=()=>!/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
