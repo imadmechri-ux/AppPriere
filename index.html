@@ -433,7 +433,11 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   <section class="view" id="v-donnees">
     <div class="card stack">
       <h2 style="font-size:18px">Horaires</h2>
-      <div class="field"><label for="city">Ville</label><select id="city"></select></div>
+      <button class="btn" id="geo" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Me localiser</button>
+      <div class="field"><label for="csearch">Rechercher une ville</label><input id="csearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex. Casablanca, Lille, Bruxelles…"></div>
+      <div id="geomsg" class="note" role="status"></div>
+      <div id="cres" class="stack" style="gap:6px"></div>
+      <div class="field"><label for="city">Ou choisir dans la liste</label><select id="city"></select></div>
       <div class="grid2" id="custom" hidden>
         <div class="field"><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="48.94"></div>
         <div class="field"><label for="lng">Longitude</label><input id="lng" inputmode="decimal" placeholder="2.16"></div>
@@ -1208,16 +1212,37 @@ $("t-reset").onclick=()=>{S.tasbih.count=0;save();renderTasbih()};
 const say=m=>{$("msg").textContent=m};
 function renderData(){const c=$("city");c.textContent="";let found=false;
   CITIES.forEach((x,i)=>{const o=el("option",null,x[0]);o.value=i;if(x[0]===S.loc.name&&Math.abs(x[1]-S.loc.lat)<.01){o.selected=true;found=true}c.append(o)});
-  const o=el("option",null,"Autre lieu (coordonnées)");o.value="x";if(!found)o.selected=true;c.append(o);
-  $("custom").hidden=found;$("lat").value=S.loc.lat;$("lng").value=S.loc.lng;
+  if(!found){const k=el("option",null,S.loc.name+" (lieu actuel)");k.value="cur";k.selected=true;c.prepend(k)}
+  const o=el("option",null,"Saisir des coordonnées");o.value="x";c.append(o);
+  $("custom").hidden=true;$("lat").value=S.loc.lat;$("lng").value=S.loc.lng;
   const m=$("method");m.textContent="";for(const k in METHODS){const p=el("option",null,METHODS[k][0]);p.value=k;p.selected=k===S.method;m.append(p)}
   $("asr").value=S.asr;$("hadj").value=S.hadj}
-$("city").onchange=e=>{const v=e.target.value;if(v==="x"){$("custom").hidden=false;S.loc.name="Lieu personnalisé"}
+$("city").onchange=e=>{const v=e.target.value;if(v==="cur")return;if(v==="x"){$("custom").hidden=false;return}
   else{const x=CITIES[+v];S.loc={name:x[0],lat:x[1],lng:x[2]};$("custom").hidden=true}save();renderHead()};
 function custom(){const a=parseFloat($("lat").value.replace(",",".")),b=parseFloat($("lng").value.replace(",","."));
   if(a>=-66&&a<=66&&b>=-180&&b<=180){S.loc={name:"Lieu personnalisé",lat:a,lng:b};save();renderHead();say("")}
   else say("Coordonnées non valides. Latitude entre −66 et 66, longitude entre −180 et 180.")}
 $("lat").onchange=custom;$("lng").onchange=custom;
+/* Localisation automatique et recherche de ville */
+const gsay=m=>{$("geomsg").textContent=m};
+function setLoc(name,lat,lng,note){S.loc={name,lat:+(+lat).toFixed(4),lng:+(+lng).toFixed(4)};save();renderHead();renderData();$("cres").textContent="";$("csearch").value="";
+  gsay("Horaires calculés pour "+name+(note||"")+".")}
+$("geo").onclick=()=>{const b=$("geo");if(!navigator.geolocation){gsay("La localisation n'est pas disponible sur cet appareil. Recherchez votre ville ci-dessous.");return}
+  b.disabled=true;gsay("Recherche de votre position…");
+  navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude;let name="Ma position";
+      try{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fr&lat="+lat+"&lon="+lng);const j=await r.json(),a=j.address||{};
+        name=a.city||a.town||a.village||a.municipality||a.suburb||a.county||name}catch(e){}
+      b.disabled=false;if(Math.abs(lat)>66){gsay("Votre position est trop au nord ou au sud pour un calcul fiable des horaires.");return}setLoc(name,lat,lng," (votre position)")},
+    e=>{b.disabled=false;gsay(e.code===1?"Localisation refusée. Autorisez-la dans Réglages de l'iPhone › Confidentialité et sécurité › Service de localisation, ou recherchez votre ville ci-dessous.":"Position introuvable pour le moment. Réessayez, ou recherchez votre ville ci-dessous.")},
+    {enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
+let cT=0,cQ=0;
+$("csearch").oninput=e=>{clearTimeout(cT);const q=e.target.value.trim(),R=$("cres");if(q.length<2){R.textContent="";return}
+  cT=setTimeout(async()=>{const id=++cQ;try{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=fr&format=json&name="+encodeURIComponent(q));
+      const j=await r.json();if(id!==cQ)return;R.textContent="";const L=j.results||[];
+      if(!L.length){R.append(el("div","note","Aucune ville trouvée."));return}
+      L.forEach(x=>{const b=el("button","chip",x.name+" · "+[x.admin1,x.country].filter(Boolean).join(", "));b.style.cssText="text-align:left;width:100%;min-height:46px";
+        b.onclick=()=>setLoc(x.name,x.latitude,x.longitude);R.append(b)})}
+    catch(err){if(id===cQ){R.textContent="";R.append(el("div","note","Recherche indisponible sans connexion. Choisissez dans la liste."))}}},350)};
 $("method").onchange=e=>{S.method=e.target.value;save();renderHead()};
 $("asr").onchange=e=>{S.asr=+e.target.value;save()};
 $("hadj").onchange=e=>{S.hadj=+e.target.value;save();renderHead()};
