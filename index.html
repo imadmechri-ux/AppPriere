@@ -110,7 +110,11 @@ body.qbar-on #verses{padding-bottom:110px}
 .dz-row{display:flex;align-items:center;gap:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
 #v-duas,#v-tasbih{touch-action:manipulation}
 .kahf{background:var(--accent-soft);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.kahf[hidden]{display:none}.kahf .kt{display:flex;gap:12px;align-items:center}.kahf .ka{font-family:var(--f-ar);font-size:26px;color:var(--accent);line-height:1.2}
+.kahf[hidden]{display:none}.kbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.kbar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.kchk{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;color:transparent;display:grid;place-items:center;padding:0;margin-left:8px;flex:none}
+.kchk svg{width:18px;height:18px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.kchk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vh:has(.kchk) .mk{margin-left:auto}.kahf .kt{display:flex;gap:12px;align-items:center}.kahf .ka{font-family:var(--f-ar);font-size:26px;color:var(--accent);line-height:1.2}
 .kahf b{display:block;font-size:17px}.kahf .btns{display:flex;gap:8px}.kahf .btns .btn{flex:1}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -548,7 +552,7 @@ const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
 const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},method:"MF",asr:1,hadj:0,log:{},
-  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",kahf:"",dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
+  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
 function merge(d){const b=DEF();if(!d||typeof d!=="object")return b;
@@ -782,6 +786,7 @@ function tick2(){cancelAnimationFrame(raf);const step=()=>{if(!L.want)return;con
 async function playVerse(v,one,seek,after){
   if(!L.unlocked){L.unlocked=true;try{la.src=SIL;la.play().catch(()=>{})}catch(e){}}
   const s=cur,tk=++L.token;L.s=s;L.v=v;L.one=!!one;L.after=after||null;L.want=true;L.u=0;L.part=eaPart(s,v);lrnBtn();wakeOn();
+  if(s===18&&typeof kahfMark==="function")kahfMark(v);
   if(rMode==="lire"){S.quran.s=s;S.quran.v=v;save();document.querySelectorAll("#verses .verse").forEach(e=>{const on=e.id==="v"+v;e.classList.toggle("marked",on);const m=e.querySelector(".mk");if(m)m.textContent=on?"Marque-page ici":"Marquer"})}
   document.querySelectorAll("audio").forEach(x=>x.pause());lrnClear();
   const box=$("v"+v);if(box){box.classList.add("cur");box.scrollIntoView({block:"center",behavior:"smooth"})}
@@ -1586,9 +1591,11 @@ function pushEvents(){const ev=[],pre=+S.adhan.pre||0,now=Date.now(),t0=today();
   for(let k=0;k<PUSH_DAYS;k++){const d=addDays(t0,k);five(T(d)).forEach((at,i)=>{const t=adhType(i);if(t==="off")return;
     const ms=at.getTime(),m=Math.floor(ms/60000);if(ms>now-60000)ev.push([m,i,0,hm(at),t]);if(pre&&ms-pre*60000>now)ev.push([m-pre,i,pre,hm(at),t])});
     [["m",5],["s",6]].forEach(([k,i])=>{const z=S.dhikr&&S.dhikr[k];if(!z||!z.on||!/^\d\d:\d\d$/.test(z.t))return;
-      const at=new Date(d);at.setHours(+z.t.slice(0,2),+z.t.slice(3),0,0);if(at.getTime()>now-60000)ev.push([Math.floor(at.getTime()/60000),i,0,z.t,"dua"])})}
+      const at=new Date(d);at.setHours(+z.t.slice(0,2),+z.t.slice(3),0,0);if(at.getTime()>now-60000)ev.push([Math.floor(at.getTime()/60000),i,0,z.t,"dua"])});
+    const K=S.kahfN;if(d.getDay()===5&&K&&K.on&&/^\d\d:\d\d$/.test(K.t)&&S.kahf!==keyOf(d)){const at=new Date(d);at.setHours(+K.t.slice(0,2),+K.t.slice(3),0,0);
+      if(at.getTime()>now-60000)ev.push([Math.floor(at.getTime()/60000),7,0,K.t,"kahf"])}}
   return ev}
-const pushSig=()=>keyOf(today())+JSON.stringify([S.adhan,S.dhikr,S.loc,five(T(today())).map(x=>+x)]);
+const pushSig=()=>keyOf(today())+JSON.stringify([S.adhan,S.dhikr,S.kahfN,S.kahf,S.loc,five(T(today())).map(x=>+x)]);
 async function pushSub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
 async function pushSync(test){const sub=await pushSub();if(!sub){pushInfo.on=0;pushStore();return null}
   const r=await fetch(PUSH_URL+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),ev:pushEvents(),test:!!test})});
@@ -1626,12 +1633,12 @@ pushMaybe();
 
 /* ---------- Invocations du matin et du soir : rappel à l'heure choisie (notifications) ---------- */
 function dzSettings(){const B=$("dz-set");if(!B)return;B.textContent="";
-  [["m","Invocations du matin"],["s","Invocations du soir"]].forEach(([k,lab])=>{const z=S.dhikr[k],r=el("div","dz-row"),t=el("input"),tg=el("button","tog");
+  [["m","Invocations du matin"],["s","Invocations du soir"],["k","Al-Kahf (le vendredi)"]].forEach(([k,lab])=>{const z=k==="k"?S.kahfN:S.dhikr[k],r=el("div","dz-row"),t=el("input"),tg=el("button","tog");
     t.type="time";t.value=z.t;t.disabled=!z.on;t.setAttribute("aria-label","Heure des "+lab.toLowerCase());
     t.onchange=()=>{if(/^\d\d:\d\d$/.test(t.value)){z.t=t.value;save()}};
     tg.setAttribute("aria-pressed",z.on?"true":"false");tg.setAttribute("aria-label","Rappel des "+lab.toLowerCase());tg.onclick=()=>{z.on=z.on?0:1;save();dzSettings()};
     r.append(el("b",null,lab),t,tg);B.append(r)});
-  B.append(el("div","note",PUSH_URL&&pushInfo.on?"Une notification arrive chaque jour à l'heure choisie ; en la touchant, Rahim ouvre les invocations du matin et du soir.":"Pour recevoir ces rappels, activez d'abord les notifications dans Plus › Réglages › Adhan."))}
+  B.append(el("div","note",PUSH_URL&&pushInfo.on?"Une notification arrive à l'heure choisie (chaque jour pour les invocations, le vendredi pour Al-Kahf) ; en la touchant, Rahim ouvre la bonne page.":"Pour recevoir ces rappels, activez d'abord les notifications dans Plus › Réglages › Adhan."))}
 function dzOpen(){const i=Math.max(0,DUAS.findIndex(c=>/matin/i.test(c.c)));dCat=i;if(location.hash!=="#duas")location.hash="#duas";renderDuas();$("main").scrollTop=0}
 {const q=new URLSearchParams(location.search);if(q.get("dua")){history.replaceState(null,"",location.pathname+"#duas");setTimeout(dzOpen,0)}}
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data&&e.data.adhan;if(d&&d.type==="dua")dzOpen()});
@@ -1687,15 +1694,30 @@ async function wordSheet(n,vn,j,t){const sh=$("sheet"),bg=$("sheet-bg");sh.textC
 /* ---------- Vendredi : proposer la sourate Al-Kahf (de jeudi Maghrib à vendredi Maghrib) ---------- */
 function kahfDay(){const now=new Date(),d=today(),dow=d.getDay();let mg;try{mg=five(T(d))[3]}catch(e){return null}
   if(dow===5&&now<mg)return d;if(dow===4&&now>=mg)return addDays(d,1);return null}
+const kahfKey=()=>keyOf(kahfDay()||today());
+function kahfRead(){const P=S.kahfP;return P&&P.k===kahfKey()?Math.max(0,Math.min(110,P.v|0)):0}
+function kahfSet(v){const k=kahfKey();S.kahfP={k,v:Math.max(0,Math.min(110,v))};if(v>=110)S.kahf=k;save();kahfDecorate();kahfRender()}
+function kahfMark(v){if(v>kahfRead())kahfSet(v)}
+function kahfOpen(){const r=kahfRead(),go=()=>{rMode="lire";rFilter=null;openSurah(18,r>0&&r<110?r+1:0)};
+  if(location.hash!=="#coran"){location.hash="#coran";setTimeout(go,60)}else go()}
+const KCHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function kahfDecorate(){if(cur!==18)return;const r=kahfRead();
+  document.querySelectorAll("#verses .verse").forEach(e=>{const v=+e.id.slice(1),h=e.querySelector(".vh")||e.firstElementChild;if(!h)return;
+    let b=e.querySelector(".kchk");if(!b){b=el("button","kchk");b.innerHTML=KCHK;b.onclick=ev=>{ev.stopPropagation();kahfSet(kahfRead()===v?v-1:v)};h.append(b)}
+    const on=v<=r;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Lu (toucher pour revenir au verset précédent)":"Marquer comme lu jusqu'ici")})}
+{const oD=drawVerses;drawVerses=function(){const x=oD.apply(this,arguments);try{kahfDecorate()}catch(e){}return x}}
+{const q=new URLSearchParams(location.search);if(q.get("kahf")){history.replaceState(null,"",location.pathname+"#coran");setTimeout(kahfOpen,0)}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data&&e.data.adhan;if(d&&d.type==="kahf")kahfOpen()});
 function kahfRender(){const fri=kahfDay(),key=fri?keyOf(fri):null,done=key&&S.kahf===key;
   document.querySelectorAll(".kahf").forEach(B=>{B.hidden=!fri||done;if(B.hidden)return;B.textContent="";
-    const inQ=S.quran&&S.quran.s===18&&S.quran.v>1,t=el("div","kt"),tx=el("div");
-    tx.append(el("b",null,"Jour du vendredi : sourate Al-Kahf"),el("span","note",inQ?"Reprendre au verset "+S.quran.v+" sur 110":"Lire Al-Kahf est une sunna du vendredi (110 versets)"));
+    const rd=kahfRead(),inQ=rd>0,t=el("div","kt"),tx=el("div");
+    tx.append(el("b",null,"Jour du vendredi : sourate Al-Kahf"),el("span","note",inQ?rd+" versets lus sur 110 · reprendre au verset "+(rd+1):"Lire Al-Kahf est une sunna du vendredi (110 versets). Cochez les versets au fil de la lecture."));
     const ar=el("span","ka","الكهف");ar.lang="ar";t.append(ar,tx);
     const go=el("button","btn",inQ?"Reprendre":"Lire Al-Kahf"),ok=el("button","btn ghost","C'est fait");
-    go.onclick=()=>{location.hash="#coran";rMode="lire";rFilter=null;openSurah(18,inQ?S.quran.v:0)};
+    go.onclick=kahfOpen;
     ok.onclick=()=>{S.kahf=key;save();kahfRender()};
-    const r=el("div","btns");r.append(go,ok);B.append(t,r)})}
+    const r=el("div","btns");r.append(go,ok);B.append(t);
+    if(inQ){const bar=el("div","kbar"),f=el("i");f.style.width=Math.round(rd/110*100)+"%";bar.append(f);B.append(bar)}B.append(r)})}
 kahfRender();setInterval(kahfRender,60000);window.addEventListener("hashchange",kahfRender);
 
 adhSettings();
