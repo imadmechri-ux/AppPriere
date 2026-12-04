@@ -96,6 +96,8 @@ nav a.on svg{background:var(--accent-soft)}
 .row .t{font-family:var(--f-display);font-size:19px;font-weight:500}
 .row.cur .n,.row.cur .t{color:var(--accent)}
 .row.sun .n,.row.sun .t{color:var(--muted);font-weight:400}
+#qpill{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:40;width:60px;height:60px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#qpill[hidden]{display:none}#qpill svg{width:24px;height:24px;fill:currentColor}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bell.on{color:var(--accent)}
@@ -499,6 +501,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   </section>
 </main>
 
+<button id="qpill" type="button" hidden></button>
 <div id="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="adh-bar" hidden role="alert"><div class="tx"><b id="adh-t"></b><span id="adh-s"></span></div><button type="button" id="adh-x">OK</button></div>
 <div id="bbar" hidden><button type="button" id="bbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="bbtn-t">Retour</span></button></div>
@@ -736,17 +739,26 @@ async function timing(n){if(n in TIM)return TIM[n];try{const r=await fetch("timi
 const SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 const la=new Audio();la.preload="auto";
 const L={s:0,v:0,rep:0,one:false,unlocked:false,url:null,u:0,part:null,token:0,want:false,local:false};
-function lrnBtn(){const b=$("l-play");if(b)b.textContent=L.want?"❚❚ Pause":"▶ Écouter"}
+function lrnBtn(){const b=$("l-play");if(b)b.textContent=L.want?"❚❚ Pause":"▶ Écouter";if(!L.want)wakeOff();
+  const q=$("qpill");if(q){const show=!!L.want||(!!L.v&&L.s===cur&&la.currentTime>0&&!la.ended&&!$("q-read").hidden);q.hidden=!show||location.hash!=="#coran";
+    q.innerHTML=L.want?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    q.setAttribute("aria-label",L.want?"Pause":"Reprendre l'écoute")}}
 function lrnClear(){document.querySelectorAll("#verses .cur").forEach(e=>e.classList.remove("cur"));document.querySelectorAll("#verses .w.on").forEach(e=>e.classList.remove("on"))}
-function lrnStop(){L.after=null;L.want=false;L.token++;cancelAnimationFrame(raf);try{la.pause()}catch(e){}lrnClear();lrnBtn()}
+function lrnStop(){L.after=null;L.want=false;L.token++;cancelAnimationFrame(raf);try{la.pause()}catch(e){}lrnClear();lrnBtn();wakeOff()}
+/* Écran allumé pendant l'écoute (Screen Wake Lock) */
+let wl=null;async function wakeOn(){try{if(!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
+function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&L.want)wakeOn()});
 function shown(){const n=mem[cur]?mem[cur].length:0,a=[];for(let i=1;i<=n;i++)if(!rFilter||rFilter.includes(i))a.push(i);return a}
 function tick2(){cancelAnimationFrame(raf);const step=()=>{if(!L.want)return;const tm=TIM[L.s]&&TIM[L.s][L.v-1],box=$("v"+L.v);
     if(tm&&box){const t=la.currentTime*1000,ws=box.querySelectorAll(".w");let k=-1;for(let i=0;i<ws.length;i++){if(tm[2*i]<=t)k=i;else break}
-      ws.forEach((w,i)=>w.classList.toggle("on",i===k))}
+      ws.forEach((w,i)=>w.classList.toggle("on",i===k));
+      if(k>=0&&k!==L.k){L.k=k;const r=ws[k].getBoundingClientRect(),mr=$("main").getBoundingClientRect();if(r.bottom>mr.bottom-90||r.top<mr.top+20)ws[k].scrollIntoView({block:"center",behavior:"smooth"})}}
     raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 async function playVerse(v,one,seek,after){
   if(!L.unlocked){L.unlocked=true;try{la.src=SIL;la.play().catch(()=>{})}catch(e){}}
-  const s=cur,tk=++L.token;L.s=s;L.v=v;L.one=!!one;L.after=after||null;L.want=true;L.u=0;L.part=eaPart(s,v);lrnBtn();
+  const s=cur,tk=++L.token;L.s=s;L.v=v;L.one=!!one;L.after=after||null;L.want=true;L.u=0;L.part=eaPart(s,v);lrnBtn();wakeOn();
+  if(rMode==="lire"){S.quran.s=s;S.quran.v=v;save();document.querySelectorAll("#verses .verse").forEach(e=>{const on=e.id==="v"+v;e.classList.toggle("marked",on);const m=e.querySelector(".mk");if(m)m.textContent=on?"Marque-page ici":"Marquer"})}
   document.querySelectorAll("audio").forEach(x=>x.pause());lrnClear();
   const box=$("v"+v);if(box){box.classList.add("cur");box.scrollIntoView({block:"center",behavior:"smooth"})}
   const blob=await dbGet("a",L.part.key);await timing(s);if(tk!==L.token)return;
@@ -758,7 +770,7 @@ la.addEventListener("error",()=>{if(!L.want||L.local||!L.part||la.src.startsWith
   if(L.u<L.part.urls.length-1){L.u++;la.src=L.part.urls[L.u];la.playbackRate=S.learn.rate;la.play().catch(()=>{})}
   else{lrnStop();const n=$("l-st");if(n)n.textContent="Audio indisponible. Vérifiez la connexion ou enregistrez ces versets hors ligne."}});
 la.addEventListener("ended",()=>{if(!L.want||la.src.startsWith("data:"))return;if(L.one){const f=L.after;lrnStop();if(f)f();return}
-  if(++L.rep<S.learn.rep){playVerse(L.v);return}
+  if(++L.rep<(rMode==="lire"?1:S.learn.rep)){playVerse(L.v);return}
   L.rep=0;const a=shown(),i=a.indexOf(L.v);if(i>=0&&i<a.length-1)playVerse(a[i+1]);else lrnStop()});
 const dueTxt=e=>e.due<=keyOf(today())?"aujourd'hui":"le "+new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short"}).format(new Date(e.due+"T12:00:00"));
 const lvl=e=>["À revoir","Hésitant","Su"][e.r]+" · révision "+dueTxt(e);
@@ -837,16 +849,18 @@ async function cmpRow(s,vn,box){box.textContent="";const blob=await dbGet("a","m
 function sessCheck(){const B=$("sess");if(!rFilter||rMode!=="reciter"){B.hidden=true;return}
   const k=keyOf(today()),done=rFilter.every(v=>{const e=S.learn.v[cur+":"+v];return e&&e.d===k});B.hidden=!done;B.textContent="";
   if(done){B.append(el("b",null,"Session terminée"));const b=el("button","btn","Retour au parcours");b.onclick=()=>$("back").click();B.append(b)}}
-function drawLrn(){const B=$("lrn");B.hidden=rMode==="lire";B.textContent="";if(rMode==="lire")return;
+function drawLrn(){const B=$("lrn");B.hidden=false;B.textContent="";
   const chips=(label,opts,get,set,redraw)=>{const r=el("div","rbar");r.append(el("span","label",label));
     opts.forEach(([t,v])=>{const b=el("button","chip",t);b.setAttribute("aria-pressed",get()===v?"true":"false");b.onclick=()=>{set(v);save();drawLrn();if(redraw)drawVerses()};r.append(b)});return r};
   if(rFilter){const r=el("div","line");r.append(el("span","note","Session : verset"+(rFilter.length>1?"s ":" ")+rangeTxt(rFilter)));
     const b=el("button","chip","Toute la sourate");b.onclick=()=>{rFilter=null;drawVerses()};r.append(b);B.append(r)}
-  if(rMode==="suivi"){const pl=el("button","btn","▶ Écouter");pl.id="l-play";
+  if(rMode==="suivi"||rMode==="lire"){const pl=el("button","btn","▶ Écouter");pl.id="l-play";
     pl.onclick=()=>{if(L.want){L.want=false;la.pause();lrnBtn()}
-      else if(la.paused&&L.s===cur&&L.v&&la.currentTime>0&&!la.ended&&shown().includes(L.v)){L.want=true;la.play().catch(()=>{});lrnBtn();tick2()}
-      else{L.rep=0;const a=shown();if(a.length)playVerse(a[0])}};
-    B.append(pl,chips("Vitesse",[["0,75×",.75],["1×",1],["1,25×",1.25]],()=>S.learn.rate,v=>{S.learn.rate=v;la.playbackRate=v}),
+      else if(la.paused&&L.s===cur&&L.v&&la.currentTime>0&&!la.ended&&shown().includes(L.v)){L.want=true;la.play().catch(()=>{});lrnBtn();tick2();wakeOn()}
+      else{L.rep=0;const a=shown();if(!a.length)return;const bm=rMode==="lire"&&S.quran.s===cur&&a.includes(S.quran.v)?S.quran.v:a[0];playVerse(bm)}};
+    if(rMode==="lire"){B.append(el("div","label","Récitation · Mishary Rashid al-Afasy"),pl,chips("Vitesse",[["0,75×",.75],["1×",1],["1,25×",1.25]],()=>S.learn.rate,v=>{S.learn.rate=v;la.playbackRate=v}),
+      el("div","note","La lecture reprend au marque-page. Le mot récité s'allume et la page avance toute seule au verset suivant ; l'écran reste allumé pendant l'écoute. Touchez un mot pour reprendre à cet endroit."))}
+    else B.append(pl,chips("Vitesse",[["0,75×",.75],["1×",1],["1,25×",1.25]],()=>S.learn.rate,v=>{S.learn.rate=v;la.playbackRate=v}),
       chips("Répéter chaque verset",[["1",1],["3",3],["5",5],["10",10]],()=>S.learn.rep,v=>{S.learn.rep=v}),
       el("div","note","Le mot récité s'allume. Touchez un mot pour reprendre l'écoute à cet endroit."))}
   else B.append(chips("Masquage",[["Tout","all"],["1 mot sur 2","half"],["Sauf le 1er mot","first"]],()=>S.learn.mask,v=>{S.learn.mask=v},true),
@@ -857,13 +871,14 @@ function drawLrn(){const B=$("lrn");B.hidden=rMode==="lire";B.textContent="";if(
   r2.append(st,dlb);B.append(r2);lrnBtn()}
 function drawVerses(){const n=cur,d=mem[n],V=$("verses");if(!d)return;if(act)act.stop();try{ma.pause()}catch(e){}V.textContent="";lrnStop();
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===rMode?"true":"false"));
-  $("aud-card").hidden=rMode!=="lire";if(rMode!=="lire"){try{$("aud").pause()}catch(e){}timing(n)}
+  $("aud-card").hidden=true;try{$("aud").pause()}catch(e){}timing(n);
   drawLrn();sessCheck();
   shown().forEach(vn=>{const i=vn-1,x=d[i],w=el("div","verse"+(rMode==="lire"&&S.quran.s===n&&S.quran.v===vn?" marked":""));w.id="v"+vn;
     const h=el("div","vh");h.append(el("span","vn num",n+":"+vn));const a=el("div","a");a.lang="ar";const p=el("div","p",x[1]),f=el("div","f",x[2]);
     if(rMode==="lire"){const mk=el("button","mk",S.quran.v===vn&&S.quran.s===n?"Marque-page ici":"Marquer");
       mk.onclick=()=>{S.quran.s=n;S.quran.v=vn;save();V.querySelectorAll(".verse").forEach(e=>{e.classList.remove("marked");e.querySelector(".mk").textContent="Marquer"});w.classList.add("marked");mk.textContent="Marque-page ici"};
-      h.append(mk);a.textContent=x[0];const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
+      h.append(mk);toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,false,tm?tm[2*j]/1000:0)};a.append(sp," ")});
+      const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
     else{toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{if(sp.classList.contains("m"))return;const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,rMode==="reciter",tm?tm[2*j]/1000:0)};a.append(sp," ")});
       if(rMode==="suivi"){const pb=el("button","mk","▶ Depuis ce verset");pb.onclick=()=>{L.rep=0;playVerse(vn)};h.append(pb);const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
       else{const e=S.learn.v[n+":"+vn],stt=el("span","note",e?lvl(e):"Nouveau");h.append(stt);
@@ -878,6 +893,8 @@ function drawVerses(){const n=cur,d=mem[n],V=$("verses");if(!d)return;if(act)act
         bar.append(rev);w.append(h,a,p,f,fb,bar,cmp)}}
     V.append(w)});fillTafsir()}
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{rMode=b.dataset.mode;if(rMode==="lire")rFilter=null;drawVerses()});
+$("qpill").onclick=()=>{if(L.want){L.want=false;la.pause();lrnBtn()}else if(L.v&&L.s===cur&&la.currentTime>0&&!la.ended){L.want=true;la.play().catch(()=>{});lrnBtn();tick2();wakeOn()}};
+window.addEventListener("hashchange",()=>lrnBtn());
 function dueBySurah(){const k=keyOf(today()),o={};for(const id in S.learn.v){const e=S.learn.v[id];if(e.due<=k){const p=id.split(":");(o[+p[0]]=o[+p[0]]||[]).push(+p[1])}}for(const s in o)o[s].sort((a,b)=>a-b);return o}
 function openLearn(s,mode,filter){rMode=mode;rFilter=filter&&filter.length?filter:null;openSurah(s,0)}
 let planPer=3;
