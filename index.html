@@ -1637,7 +1637,10 @@ const dCards=()=>[...document.querySelectorAll("#d-list .dua")];
 function dSetAct(c){dAct=c?c.dataset.id:null;dCards().forEach(x=>x.classList.toggle("act",x===c))}
 function dPick(){const M=$("main").getBoundingClientRect(),y=M.top+M.height*.38,L=dCards();let best=null,bd=1e9;
   for(const c of L){const r=c.getBoundingClientRect();if(r.top<=y&&r.bottom>=y){best=c;break}const dd=Math.min(Math.abs(r.top-y),Math.abs(r.bottom-y));if(dd<bd){bd=dd;best=c}}return best}
-function dGo(c){if(!c)return;dSetAct(c);dIgnore=Date.now()+1200;c.scrollIntoView({block:"start",behavior:"smooth"})}
+function dGo(c){if(!c)return;dSetAct(c);dIgnore=Date.now()+1200;
+  const vis=e=>e&&e.offsetParent!==null&&e.getClientRects().length>0,t=[c.querySelector(".verse .p"),c.querySelector(".verse .f")].find(vis)||c,M=$("main");
+  let off=0;document.querySelectorAll("#d-cat *").forEach(x=>{const cs=getComputedStyle(x);if(cs.position==="sticky"&&x.offsetParent!==null)off=Math.max(off,x.offsetHeight+(parseFloat(cs.top)||0))});
+  M.scrollTo({top:M.scrollTop+t.getBoundingClientRect().top-M.getBoundingClientRect().top-off-(t===c?6:14),behavior:"smooth"})}
 function dNext(from){const L=dCards(),i=L.indexOf(from);const nx=L.slice(i+1).find(c=>c.querySelector('.dcount[data-done="0"]'))||L[i+1];
   if(nx)setTimeout(()=>dGo(nx),450);else{dSetAct(null);$("d-prog")&&$("d-prog").scrollIntoView({block:"center",behavior:"smooth"})}}
 $("d-list").addEventListener("duadone",e=>{const c=e.target.closest(".dua");if(c&&$("d-cat")&&!$("d-cat").hidden)dNext(c)});
