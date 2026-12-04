@@ -1655,19 +1655,24 @@ $("main").addEventListener("click",e=>{
 /* ---------- Sens d'un mot du Coran (mot à mot, quran.com) ---------- */
 const WBW={};
 async function wbw(n){if(WBW[n])return WBW[n];const r=await fetch("wbw/"+n+".json");if(!r.ok)throw 0;return WBW[n]=await r.json()}
+const WFR={},WFR_KEY="rahim-wbw-fr-";
+async function wbwFr(n){if(WFR[n])return WFR[n];try{const c=localStorage.getItem(WFR_KEY+n);if(c)return WFR[n]=JSON.parse(c)}catch(e){}
+  if(!PUSH_URL)throw 0;const r=await fetch(PUSH_URL+"/wbw/"+n);if(!r.ok)throw 0;const j=await r.json();WFR[n]=j;try{localStorage.setItem(WFR_KEY+n,JSON.stringify(j))}catch(e){}return j}
 async function wordSheet(n,vn,j,t){const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));
   const ar=el("div","a",t);ar.lang="ar";ar.style.cssText="text-align:center;font-size:40px;line-height:1.6;margin:4px 0";
   const tr=el("div","note","…"),mean=el("b",null,"Chargement…");mean.style.cssText="display:block;text-align:center;font-size:20px;margin:2px 0 4px";tr.style.textAlign="center";
-  const src=el("div","note","Sens mot à mot (en anglais, d'après quran.com), dans le contexte du verset "+n+":"+vn+".");src.style.cssText="text-align:center;font-size:12px";
+  const src=el("div","note","Sens mot à mot dans le contexte du verset "+n+":"+vn+".");src.style.cssText="text-align:center;font-size:12px";
   const fr=el("div","f",(mem[n]&&mem[n][vn-1]?mem[n][vn-1][2]:""));fr.style.cssText="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)";
   const pl=el("button","btn","▶ Écouter à partir de ce mot");pl.style.cssText="width:100%;margin-top:10px";
   pl.onclick=()=>{const tm=TIM[n]&&TIM[n][vn-1];adhClose();L.rep=0;playVerse(vn,rMode!=="lire"&&rMode!=="suivi",tm?tm[2*j]/1000:0)};
   const ok=el("button","btn ghost","Fermer");ok.style.cssText="width:100%;margin-top:8px";ok.onclick=adhClose;
   sh.append(ar,tr,mean,src,fr,pl,ok);bg.hidden=false;
-  try{const d=await wbw(n),w=d[vn-1]||[];
-    if(w.length!==toks(mem[n][vn-1][0]).length||!w[j]){mean.textContent="Sens de ce mot non disponible";tr.textContent="";return}
-    mean.textContent=w[j][0];tr.textContent=w[j][1]||""}
-  catch(e){mean.textContent="Sens indisponible sans connexion";tr.textContent=""}}
+  const nw=toks(mem[n][vn-1][0]).length;let en=null;
+  try{const d=await wbw(n),w=d[vn-1]||[];if(w.length===nw&&w[j]){en=w[j][0];tr.textContent=w[j][1]||""}else tr.textContent=""}catch(e){tr.textContent=""}
+  let frw=null;try{const f=await wbwFr(n),v=f[String(vn)],w=v&&v[0];if(w&&w.length===nw)frw=w[j]}catch(e){}
+  if(frw){mean.textContent=frw;src.textContent="Sens mot à mot (QuranWBW) dans le contexte du verset "+n+":"+vn+(en?" · en anglais : "+en:"")+"."}
+  else if(en){mean.textContent=en;src.textContent="Sens en anglais (le français n'a pas pu être chargé, vérifiez la connexion), verset "+n+":"+vn+"."}
+  else mean.textContent="Sens de ce mot non disponible"}
 
 adhSettings();
 

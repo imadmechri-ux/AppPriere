@@ -5,6 +5,17 @@ const NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 const SUBJECT = "https://imadmechri-ux.github.io/AppPriere/";
 const MAX_EVENTS = 1200;
 
+// Sens mot à mot en français (QuranWBW, données publiques), découpé par sourate et gardé en KV.
+const WBW_FR = "https://static.quranwbw.com/data/v4/words-data/translations/11.json?version=1";
+export function sliceSurah(txt, n) {
+  const head = `"${n}":{`, a = txt.indexOf(head);
+  if (a < 0) return null;
+  const re = /\},"\d{1,3}":\{/g;
+  re.lastIndex = a + head.length;
+  const m = re.exec(txt), b = m ? m.index : txt.lastIndexOf("}}");
+  if (b < 0) return null;
+  return txt.slice(a + head.length - 1, b + 1);
+}
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -90,6 +101,20 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
+    const mw = url.pathname.match(/^\/wbw\/(\d{1,3})$/);
+    if (mw) {
+      const n = +mw[1];
+      if (n < 1 || n > 114) return json({ error: "sourate" }, 404);
+      let part = await env.RAHIM.get("wbwfr:" + n);
+      if (!part) {
+        const up = await fetch(WBW_FR);
+        if (!up.ok) return json({ error: "source" }, 502);
+        part = sliceSurah(await up.text(), n);
+        if (!part) return json({ error: "format" }, 502);
+        await env.RAHIM.put("wbwfr:" + n, part);
+      }
+      return new Response(part, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=2592000", ...cors } });
+    }
     if (req.method === "POST" && (url.pathname === "/sub" || url.pathname === "/unsub")) {
       let b; try { b = await req.json(); } catch { return json({ error: "json" }, 400); }
       const sub = b && b.sub;
