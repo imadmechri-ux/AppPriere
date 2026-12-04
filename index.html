@@ -109,6 +109,9 @@ body.qbar-on #verses{padding-bottom:110px}
 .dua.act{box-shadow:0 0 0 2px var(--accent)}
 .dz-row{display:flex;align-items:center;gap:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
 #v-duas,#v-tasbih{touch-action:manipulation}
+.kahf{background:var(--accent-soft);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.kahf[hidden]{display:none}.kahf .kt{display:flex;gap:12px;align-items:center}.kahf .ka{font-family:var(--f-ar);font-size:26px;color:var(--accent);line-height:1.2}
+.kahf b{display:block;font-size:17px}.kahf .btns{display:flex;gap:8px}.kahf .btns .btn{flex:1}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bell.on{color:var(--accent)}
@@ -296,6 +299,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       <div><div class="lbl">Prochaine prière</div><div class="name" id="nx-name"></div></div>
       <div><div class="cd num" id="nx-cd"></div><div class="at num" id="nx-at"></div></div>
     </div>
+    <div class="kahf" hidden></div>
     <div class="card" style="padding:4px 14px 14px"><div class="rows" id="rows" style="padding:0"></div><button class="btn ghost allbtn" id="all"></button></div>
     <div class="card switch">
       <div><b>Jeûne</b><div class="note" id="fast-note">Marquer ce jour comme jeûné</div></div>
@@ -337,6 +341,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   <!-- CORAN -->
   <section class="view" id="v-coran">
     <div id="q-list" class="stack">
+      <div class="kahf" hidden></div>
       <button class="resume" id="resume" hidden><span><span class="label">Reprendre la lecture</span><b id="resume-t"></b></span><span aria-hidden="true">→</span></button>
       <div class="card stack" id="plan"></div>
       <input class="search" id="q-search" type="search" placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate">
@@ -543,7 +548,7 @@ const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
 const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},method:"MF",asr:1,hadj:0,log:{},
-  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
+  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",kahf:"",dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
 function merge(d){const b=DEF();if(!d||typeof d!=="object")return b;
@@ -1677,6 +1682,21 @@ async function wordSheet(n,vn,j,t){const sh=$("sheet"),bg=$("sheet-bg");sh.textC
   if(frw){mean.textContent=frw;src.textContent="Sens mot à mot (QuranWBW) dans le contexte du verset "+n+":"+vn+(en?" · en anglais : "+en:"")+"."}
   else if(en){mean.textContent=en;src.textContent="Sens en anglais (le français n'a pas pu être chargé, vérifiez la connexion), verset "+n+":"+vn+"."}
   else mean.textContent="Sens de ce mot non disponible"}
+
+
+/* ---------- Vendredi : proposer la sourate Al-Kahf (de jeudi Maghrib à vendredi Maghrib) ---------- */
+function kahfDay(){const now=new Date(),d=today(),dow=d.getDay();let mg;try{mg=five(T(d))[3]}catch(e){return null}
+  if(dow===5&&now<mg)return d;if(dow===4&&now>=mg)return addDays(d,1);return null}
+function kahfRender(){const fri=kahfDay(),key=fri?keyOf(fri):null,done=key&&S.kahf===key;
+  document.querySelectorAll(".kahf").forEach(B=>{B.hidden=!fri||done;if(B.hidden)return;B.textContent="";
+    const inQ=S.quran&&S.quran.s===18&&S.quran.v>1,t=el("div","kt"),tx=el("div");
+    tx.append(el("b",null,"Jour du vendredi : sourate Al-Kahf"),el("span","note",inQ?"Reprendre au verset "+S.quran.v+" sur 110":"Lire Al-Kahf est une sunna du vendredi (110 versets)"));
+    const ar=el("span","ka","الكهف");ar.lang="ar";t.append(ar,tx);
+    const go=el("button","btn",inQ?"Reprendre":"Lire Al-Kahf"),ok=el("button","btn ghost","C'est fait");
+    go.onclick=()=>{location.hash="#coran";rMode="lire";rFilter=null;openSurah(18,inQ?S.quran.v:0)};
+    ok.onclick=()=>{S.kahf=key;save();kahfRender()};
+    const r=el("div","btns");r.append(go,ok);B.append(t,r)})}
+kahfRender();setInterval(kahfRender,60000);window.addEventListener("hashchange",kahfRender);
 
 adhSettings();
 
