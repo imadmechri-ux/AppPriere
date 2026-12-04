@@ -1113,9 +1113,10 @@ function duaCard(d,changed){const c=el("div","card dua");c.dataset.id=d.id;const
     try{await navigator.clipboard.writeText(t);sh.textContent="Copié";setTimeout(()=>{sh.textContent="Partager"},1500)}catch(e){sh.textContent="Copie impossible"}};
   foot.append(src,sh);c.append(h,body,foot);
   if(d.note)c.append(el("div","note",d.note));
+  c.append(counter(d,changed));
   if(d.q||d.qs)c.append(audioBox("Récitation · Mishary Rashid al-Afasy",duaParts(d)));
   else if(d.au)c.append(audioBox("Audio · Hamad al-Duraihim (Hisn al-Muslim)",duaParts(d)));
-  c.append(counter(d,changed));return c}
+  return c}
 let dCat=-1,dFav=false;
 const progTxt=c=>c.d.filter(dDone).length+" sur "+c.d.length+" faites aujourd'hui";
 function renderDuas(){applyShow();document.querySelectorAll("#v-duas audio").forEach(x=>x.pause());
