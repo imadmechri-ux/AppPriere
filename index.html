@@ -96,8 +96,19 @@ nav a.on svg{background:var(--accent-soft)}
 .row .t{font-family:var(--f-display);font-size:19px;font-weight:500}
 .row.cur .n,.row.cur .t{color:var(--accent)}
 .row.sun .n,.row.sun .t{color:var(--muted);font-weight:400}
-#qpill{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:40;width:60px;height:60px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-#qpill[hidden]{display:none}#qpill svg{width:24px;height:24px;fill:currentColor}
+#qbar{position:fixed;left:12px;right:12px;bottom:calc(146px + env(safe-area-inset-bottom));z-index:40;max-width:540px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:6px 10px 8px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#qbar[hidden]{display:none}
+#qbar .qt{text-align:center;font-size:12px;color:var(--muted);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qbar .qb{display:flex;align-items:center;justify-content:space-between}
+#qbar button{width:50px;height:50px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0}
+#qbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#qbar button:active{background:var(--accent-soft)}
+#qbar .qmain{width:62px;height:62px;background:var(--accent);color:var(--accent-ink)}
+#qbar .qmain svg{fill:currentColor;stroke:none;width:26px;height:26px}
+body.qbar-on #verses{padding-bottom:110px}
+.dua.act{box-shadow:0 0 0 2px var(--accent)}
+.dz-row{display:flex;align-items:center;gap:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
+#v-duas,#v-tasbih{touch-action:manipulation}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bell.on{color:var(--accent)}
@@ -469,6 +480,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
     </div>
     <div class="card stack">
       <h2 style="font-size:18px">Rappels</h2>
+      <div id="dz-set" class="stack"></div>
       <div class="note">Les prières sont annoncées par les notifications de Rahim (Plus › Réglages › Adhan). Ce bouton ajoute seulement à votre calendrier un rappel quotidien des invocations du soir, à 23 h.</div>
       <button class="btn" id="ics">Ajouter le rappel du soir au calendrier</button>
     </div>
@@ -501,7 +513,12 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   </section>
 </main>
 
-<button id="qpill" type="button" hidden></button>
+<div id="qbar" hidden role="group" aria-label="Lecteur du Coran"><div class="qt" id="qbar-t"></div><div class="qb">
+<button type="button" id="qb-ps" aria-label="Sourate précédente"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></button>
+<button type="button" id="qb-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button type="button" id="qpill" class="qmain" aria-label="Pause"></button>
+<button type="button" id="qb-nv" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+<button type="button" id="qb-ns" aria-label="Sourate suivante"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button></div></div>
 <div id="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="adh-bar" hidden role="alert"><div class="tx"><b id="adh-t"></b><span id="adh-s"></span></div><button type="button" id="adh-x">OK</button></div>
 <div id="bbar" hidden><button type="button" id="bbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="bbtn-t">Retour</span></button></div>
@@ -526,7 +543,7 @@ const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
 const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},method:"MF",asr:1,hadj:0,log:{},
-  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",
+  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
 function merge(d){const b=DEF();if(!d||typeof d!=="object")return b;
@@ -740,7 +757,9 @@ const SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABA
 const la=new Audio();la.preload="auto";
 const L={s:0,v:0,rep:0,one:false,unlocked:false,url:null,u:0,part:null,token:0,want:false,local:false};
 function lrnBtn(){const b=$("l-play");if(b)b.textContent=L.want?"❚❚ Pause":"▶ Écouter";if(!L.want)wakeOff();
-  const q=$("qpill");if(q){const show=!!L.want||(!!L.v&&L.s===cur&&la.currentTime>0&&!la.ended&&!$("q-read").hidden);q.hidden=!show||location.hash!=="#coran";
+  const q=$("qpill");if(q){const show=!!L.want||(!!L.v&&L.s===cur&&la.currentTime>0&&!la.ended&&!$("q-read").hidden);
+    const vis=show&&location.hash==="#coran"&&!$("q-read").hidden&&rMode!=="reciter";$("qbar").hidden=!vis;document.body.classList.toggle("qbar-on",vis);
+    if(vis&&SURAHS[cur-1])$("qbar-t").textContent=SURAHS[cur-1][0]+" · verset "+L.v+" sur "+(mem[cur]?mem[cur].length:"");
     q.innerHTML=L.want?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     q.setAttribute("aria-label",L.want?"Pause":"Reprendre l'écoute")}}
 function lrnClear(){document.querySelectorAll("#verses .cur").forEach(e=>e.classList.remove("cur"));document.querySelectorAll("#verses .w.on").forEach(e=>e.classList.remove("on"))}
@@ -859,10 +878,10 @@ function drawLrn(){const B=$("lrn");B.hidden=false;B.textContent="";
       else if(la.paused&&L.s===cur&&L.v&&la.currentTime>0&&!la.ended&&shown().includes(L.v)){L.want=true;la.play().catch(()=>{});lrnBtn();tick2();wakeOn()}
       else{L.rep=0;const a=shown();if(!a.length)return;const bm=rMode==="lire"&&S.quran.s===cur&&a.includes(S.quran.v)?S.quran.v:a[0];playVerse(bm)}};
     if(rMode==="lire"){B.append(el("div","label","Récitation · Mishary Rashid al-Afasy"),pl,chips("Vitesse",[["0,75×",.75],["1×",1],["1,25×",1.25]],()=>S.learn.rate,v=>{S.learn.rate=v;la.playbackRate=v}),
-      el("div","note","La lecture reprend au marque-page. Le mot récité s'allume et la page avance toute seule au verset suivant ; l'écran reste allumé pendant l'écoute. Touchez un mot pour reprendre à cet endroit."))}
+      el("div","note","La lecture reprend au marque-page. Le mot récité s'allume et la page avance toute seule au verset suivant ; l'écran reste allumé pendant l'écoute. Touchez un mot pour voir son sens."))}
     else B.append(pl,chips("Vitesse",[["0,75×",.75],["1×",1],["1,25×",1.25]],()=>S.learn.rate,v=>{S.learn.rate=v;la.playbackRate=v}),
       chips("Répéter chaque verset",[["1",1],["3",3],["5",5],["10",10]],()=>S.learn.rep,v=>{S.learn.rep=v}),
-      el("div","note","Le mot récité s'allume. Touchez un mot pour reprendre l'écoute à cet endroit."))}
+      el("div","note","Le mot récité s'allume. Touchez un mot pour voir son sens et reprendre l'écoute à cet endroit."))}
   else B.append(chips("Masquage",[["Tout","all"],["1 mot sur 2","half"],["Sauf le 1er mot","first"]],()=>S.learn.mask,v=>{S.learn.mask=v},true),
     el("div","note",canRec?"Récitez de mémoire. « Réciter au micro » vous enregistre pour vous réécouter, vous comparer à al-Afasy et corriger votre prononciation mot par mot. « Dévoiler » vous laisse vous corriger seul. La note fixe la prochaine révision.":"Récitez le verset de mémoire, puis dévoilez-le et notez-vous. Le micro n'est pas disponible sur ce navigateur."));
   const st=el("span","note");st.id="l-st";const dlb=el("button","chip","Enregistrer l'audio de ces versets"),r2=el("div","line");
@@ -877,9 +896,9 @@ function drawVerses(){const n=cur,d=mem[n],V=$("verses");if(!d)return;if(act)act
     const h=el("div","vh");h.append(el("span","vn num",n+":"+vn));const a=el("div","a");a.lang="ar";const p=el("div","p",x[1]),f=el("div","f",x[2]);
     if(rMode==="lire"){const mk=el("button","mk",S.quran.v===vn&&S.quran.s===n?"Marque-page ici":"Marquer");
       mk.onclick=()=>{S.quran.s=n;S.quran.v=vn;save();V.querySelectorAll(".verse").forEach(e=>{e.classList.remove("marked");e.querySelector(".mk").textContent="Marquer"});w.classList.add("marked");mk.textContent="Marque-page ici"};
-      h.append(mk);toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,false,tm?tm[2*j]/1000:0)};a.append(sp," ")});
+      h.append(mk);toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>wordSheet(n,vn,j,t);a.append(sp," ")});
       const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
-    else{toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{if(sp.classList.contains("m"))return;const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,rMode==="reciter",tm?tm[2*j]/1000:0)};a.append(sp," ")});
+    else{toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{if(sp.classList.contains("m"))return;if(rMode==="suivi"){wordSheet(n,vn,j,t);return}const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,true,tm?tm[2*j]/1000:0)};a.append(sp," ")});
       if(rMode==="suivi"){const pb=el("button","mk","▶ Depuis ce verset");pb.onclick=()=>{L.rep=0;playVerse(vn)};h.append(pb);const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
       else{const e=S.learn.v[n+":"+vn],stt=el("span","note",e?lvl(e):"Nouveau");h.append(stt);
         a.querySelectorAll(".w").forEach((sp,j)=>sp.classList.toggle("m",S.learn.mask==="all"||(S.learn.mask==="half"&&j%2===1)||(S.learn.mask==="first"&&j>0)));p.classList.add("veil");
@@ -893,6 +912,12 @@ function drawVerses(){const n=cur,d=mem[n],V=$("verses");if(!d)return;if(act)act
         bar.append(rev);w.append(h,a,p,f,fb,bar,cmp)}}
     V.append(w)});fillTafsir()}
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{rMode=b.dataset.mode;if(rMode==="lire")rFilter=null;drawVerses()});
+function qGo(d){const a=shown(),i=a.indexOf(L.v);L.rep=0;
+  if(d<0&&la.currentTime>2.5){playVerse(L.v);return}
+  const j=i+d;if(j>=0&&j<a.length){playVerse(a[j]);return}
+  if(d>0)qSurah(1);else playVerse(a[0])}
+function qSurah(d){const n=cur+d;if(n<1||n>114)return;rFilter=null;Promise.resolve(openSurah(n,0)).then(()=>{const a=shown();if(a.length){L.rep=0;playVerse(a[0])}})}
+$("qb-pv").onclick=()=>qGo(-1);$("qb-nv").onclick=()=>qGo(1);$("qb-ps").onclick=()=>qSurah(-1);$("qb-ns").onclick=()=>qSurah(1);
 $("qpill").onclick=()=>{if(L.want){L.want=false;la.pause();lrnBtn()}else if(L.v&&L.s===cur&&la.currentTime>0&&!la.ended){L.want=true;la.play().catch(()=>{});lrnBtn();tick2();wakeOn()}};
 window.addEventListener("hashchange",()=>lrnBtn());
 function dueBySurah(){const k=keyOf(today()),o={};for(const id in S.learn.v){const e=S.learn.v[id];if(e.due<=k){const p=id.split(":");(o[+p[0]]=o[+p[0]]||[]).push(+p[1])}}for(const s in o)o[s].sort((a,b)=>a-b);return o}
@@ -1070,9 +1095,10 @@ function counter(d,changed){const n=d.n||1,w=el("div","dcount"),b=el("button","d
   b.append(num);b.setAttribute("aria-label","Compter une récitation");rs.setAttribute("aria-label","Remettre le compteur à zéro");di.append(lab,sub);w.append(b,di,rs);
   const paint=()=>{const k=dCnt()[d.id]||0,done=k>=n;num.textContent=done?"✓":k;lab.textContent=done?"Fait aujourd'hui":k+" sur "+n;
     b.querySelector(".rg").setAttribute("stroke-dashoffset",(276.5*(1-Math.min(1,k/n))).toFixed(1));w.dataset.done=done?"1":"0"};
-  b.onclick=()=>{const c=dCnt();let k=c[d.id]||0;k=k>=n?1:k+1;c[d.id]=k;if(k===n){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}save();paint();changed&&changed()};
+  b.onclick=()=>{const c=dCnt();let k=c[d.id]||0;k=k>=n?1:k+1;c[d.id]=k;if(k===n){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}save();paint();changed&&changed();
+    if(k===n)w.dispatchEvent(new CustomEvent("duadone",{bubbles:true}))};
   rs.onclick=()=>{delete dCnt()[d.id];save();paint();changed&&changed()};paint();return w}
-function duaCard(d,changed){const c=el("div","card dua"),h=el("div","dh"),star=el("button","star",isFav(d.id)?"★":"☆");
+function duaCard(d,changed){const c=el("div","card dua");c.dataset.id=d.id;const h=el("div","dh"),star=el("button","star",isFav(d.id)?"★":"☆");
   star.setAttribute("aria-pressed",isFav(d.id)?"true":"false");star.setAttribute("aria-label","Favori");
   star.onclick=()=>{const f=S.duas.fav,i=f.indexOf(d.id);if(i<0)f.push(d.id);else f.splice(i,1);save();
     star.textContent=isFav(d.id)?"★":"☆";star.setAttribute("aria-pressed",isFav(d.id)?"true":"false")};
@@ -1102,7 +1128,8 @@ function renderDuas(){applyShow();document.querySelectorAll("#v-duas audio").for
     if(all.length){const sb=el("button","btn ghost","Enregistrer tout l'audio de cette catégorie");let busy=false;
       sb.onclick=async()=>{if(busy)return;busy=true;let ok=0;for(let i=0;i<all.length;i++){sb.textContent="Téléchargement… "+(i+1)+" sur "+all.length;if(await savePart(all[i]))ok++}
         busy=false;if(ok===all.length){renderDuas()}else sb.textContent=ok+" sur "+all.length+" enregistrés. Réessayer"};A.append(sb)}
-    const L=$("d-list");L.textContent="";c.d.forEach(d=>L.append(duaCard(d,prog)));setTimeout(readProg,0);return}
+    const L=$("d-list");L.textContent="";c.d.forEach(d=>L.append(duaCard(d,prog)));setTimeout(readProg,0);
+    setTimeout(()=>{if(typeof dSetAct==="function"){const f=[...L.querySelectorAll(".dua")].find(x=>!c.d.find(d=>d.id===x.dataset.id&&dDone(d)));dSetAct(f||null)}},0);return}
   const norm=x=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’-]/g,""),q=norm($("d-search").value.trim());
   const F=$("d-feat"),T_=$("d-today"),C=$("d-cats"),Rz=$("d-results");F.textContent="";T_.textContent="";C.textContent="";Rz.textContent="";
   $("d-favs").setAttribute("aria-pressed",dFav?"true":"false");
@@ -1551,9 +1578,11 @@ const pushStore=()=>{try{localStorage.setItem(PUSH_KEY,JSON.stringify(pushInfo))
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
 function pushEvents(){const ev=[],pre=+S.adhan.pre||0,now=Date.now(),t0=today();
   for(let k=0;k<PUSH_DAYS;k++){const d=addDays(t0,k);five(T(d)).forEach((at,i)=>{const t=adhType(i);if(t==="off")return;
-    const ms=at.getTime(),m=Math.floor(ms/60000);if(ms>now-60000)ev.push([m,i,0,hm(at),t]);if(pre&&ms-pre*60000>now)ev.push([m-pre,i,pre,hm(at),t])})}
+    const ms=at.getTime(),m=Math.floor(ms/60000);if(ms>now-60000)ev.push([m,i,0,hm(at),t]);if(pre&&ms-pre*60000>now)ev.push([m-pre,i,pre,hm(at),t])});
+    [["m",5],["s",6]].forEach(([k,i])=>{const z=S.dhikr&&S.dhikr[k];if(!z||!z.on||!/^\d\d:\d\d$/.test(z.t))return;
+      const at=new Date(d);at.setHours(+z.t.slice(0,2),+z.t.slice(3),0,0);if(at.getTime()>now-60000)ev.push([Math.floor(at.getTime()/60000),i,0,z.t,"dua"])})}
   return ev}
-const pushSig=()=>keyOf(today())+JSON.stringify([S.adhan,S.loc,five(T(today())).map(x=>+x)]);
+const pushSig=()=>keyOf(today())+JSON.stringify([S.adhan,S.dhikr,S.loc,five(T(today())).map(x=>+x)]);
 async function pushSub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
 async function pushSync(test){const sub=await pushSub();if(!sub){pushInfo.on=0;pushStore();return null}
   const r=await fetch(PUSH_URL+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),ev:pushEvents(),test:!!test})});
@@ -1587,6 +1616,58 @@ function adhOffer(type,i,t){if(!(type==="court"||type==="adhan"||type==="bip")||
 {const q=new URLSearchParams(location.search);if(q.get("adhan")){adhOffer(q.get("adhan"),+q.get("i"),+q.get("t"));history.replaceState(null,"",location.pathname+location.hash)}}
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data&&e.data.adhan;if(d)adhOffer(d.type,+d.i,+d.t)});
 pushMaybe();
+
+
+/* ---------- Invocations du matin et du soir : rappel à l'heure choisie (notifications) ---------- */
+function dzSettings(){const B=$("dz-set");if(!B)return;B.textContent="";
+  [["m","Invocations du matin"],["s","Invocations du soir"]].forEach(([k,lab])=>{const z=S.dhikr[k],r=el("div","dz-row"),t=el("input"),tg=el("button","tog");
+    t.type="time";t.value=z.t;t.disabled=!z.on;t.setAttribute("aria-label","Heure des "+lab.toLowerCase());
+    t.onchange=()=>{if(/^\d\d:\d\d$/.test(t.value)){z.t=t.value;save()}};
+    tg.setAttribute("aria-pressed",z.on?"true":"false");tg.setAttribute("aria-label","Rappel des "+lab.toLowerCase());tg.onclick=()=>{z.on=z.on?0:1;save();dzSettings()};
+    r.append(el("b",null,lab),t,tg);B.append(r)});
+  B.append(el("div","note",PUSH_URL&&pushInfo.on?"Une notification arrive chaque jour à l'heure choisie ; en la touchant, Rahim ouvre les invocations du matin et du soir.":"Pour recevoir ces rappels, activez d'abord les notifications dans Plus › Réglages › Adhan."))}
+function dzOpen(){const i=Math.max(0,DUAS.findIndex(c=>/matin/i.test(c.c)));dCat=i;if(location.hash!=="#duas")location.hash="#duas";renderDuas();$("main").scrollTop=0}
+{const q=new URLSearchParams(location.search);if(q.get("dua")){history.replaceState(null,"",location.pathname+"#duas");setTimeout(dzOpen,0)}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data&&e.data.adhan;if(d&&d.type==="dua")dzOpen()});
+dzSettings();
+/* ---------- Invocations : toute la surface de l'écran compte, et on passe à la suivante une fois le nombre atteint ---------- */
+let dAct=null,dIgnore=0,dScrollT=0;
+const dCards=()=>[...document.querySelectorAll("#d-list .dua")];
+function dSetAct(c){dAct=c?c.dataset.id:null;dCards().forEach(x=>x.classList.toggle("act",x===c))}
+function dPick(){const M=$("main").getBoundingClientRect(),y=M.top+M.height*.38,L=dCards();let best=null,bd=1e9;
+  for(const c of L){const r=c.getBoundingClientRect();if(r.top<=y&&r.bottom>=y){best=c;break}const dd=Math.min(Math.abs(r.top-y),Math.abs(r.bottom-y));if(dd<bd){bd=dd;best=c}}return best}
+function dGo(c){if(!c)return;dSetAct(c);dIgnore=Date.now()+1200;c.scrollIntoView({block:"start",behavior:"smooth"})}
+function dNext(from){const L=dCards(),i=L.indexOf(from);const nx=L.slice(i+1).find(c=>c.querySelector('.dcount[data-done="0"]'))||L[i+1];
+  if(nx)setTimeout(()=>dGo(nx),450);else{dSetAct(null);$("d-prog")&&$("d-prog").scrollIntoView({block:"center",behavior:"smooth"})}}
+$("d-list").addEventListener("duadone",e=>{const c=e.target.closest(".dua");if(c&&$("d-cat")&&!$("d-cat").hidden)dNext(c)});
+$("main").addEventListener("scroll",()=>{if(location.hash!=="#duas"||dCat<0)return;clearTimeout(dScrollT);
+  dScrollT=setTimeout(()=>{if(Date.now()>dIgnore)dSetAct(dPick())},160)},{passive:true});
+const TAP_SKIP="button,a,input,select,textarea,audio,label,#d-nav,summary,details";
+$("main").addEventListener("click",e=>{
+  if(e.target.closest(TAP_SKIP))return;const h=location.hash;
+  if(h==="#tasbih"){if($("v-tasbih").contains(e.target)||e.target===$("main"))$("tap").click();return}
+  if(h!=="#duas"||dCat<0||$("d-cat").hidden)return;if(window.getSelection&&String(window.getSelection()).length)return;
+  let c=dCards().find(x=>x.dataset.id===dAct);if(!c){c=dPick();dSetAct(c)}if(!c)return;
+  const done=c.querySelector('.dcount[data-done="1"]');if(done){dNext(c);return}
+  const r=c.querySelector(".dring");if(r){r.click();r.animate&&r.animate([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:180})}});
+
+
+/* ---------- Sens d'un mot du Coran (mot à mot, quran.com) ---------- */
+const WBW={};
+async function wbw(n){if(WBW[n])return WBW[n];const r=await fetch("wbw/"+n+".json");if(!r.ok)throw 0;return WBW[n]=await r.json()}
+async function wordSheet(n,vn,j,t){const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));
+  const ar=el("div","a",t);ar.lang="ar";ar.style.cssText="text-align:center;font-size:40px;line-height:1.6;margin:4px 0";
+  const tr=el("div","note","…"),mean=el("b",null,"Chargement…");mean.style.cssText="display:block;text-align:center;font-size:20px;margin:2px 0 4px";tr.style.textAlign="center";
+  const src=el("div","note","Sens mot à mot (en anglais, d'après quran.com), dans le contexte du verset "+n+":"+vn+".");src.style.cssText="text-align:center;font-size:12px";
+  const fr=el("div","f",(mem[n]&&mem[n][vn-1]?mem[n][vn-1][2]:""));fr.style.cssText="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)";
+  const pl=el("button","btn","▶ Écouter à partir de ce mot");pl.style.cssText="width:100%;margin-top:10px";
+  pl.onclick=()=>{const tm=TIM[n]&&TIM[n][vn-1];adhClose();L.rep=0;playVerse(vn,rMode!=="lire"&&rMode!=="suivi",tm?tm[2*j]/1000:0)};
+  const ok=el("button","btn ghost","Fermer");ok.style.cssText="width:100%;margin-top:8px";ok.onclick=adhClose;
+  sh.append(ar,tr,mean,src,fr,pl,ok);bg.hidden=false;
+  try{const d=await wbw(n),w=d[vn-1]||[];
+    if(w.length!==toks(mem[n][vn-1][0]).length||!w[j]){mean.textContent="Sens de ce mot non disponible";tr.textContent="";return}
+    mean.textContent=w[j][0];tr.textContent=w[j][1]||""}
+  catch(e){mean.textContent="Sens indisponible sans connexion";tr.textContent=""}}
 
 adhSettings();
 

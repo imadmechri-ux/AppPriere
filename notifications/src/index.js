@@ -76,6 +76,7 @@ async function push(v, sub, msg) {
 // event: [minute (ms/60000), prayer index, minutes before (0 = at prayer time), "HH:MM", type]
 export function message(e) {
   const [m, i, pre, at, type] = e, n = NAMES[i] || "Prière";
+  if (type === "dua") return { title: i === 5 ? "Invocations du matin" : "Invocations du soir", body: "Il est " + at + " · Touchez pour les ouvrir", tag: `dua-${m}`, i, type: "dua", t: m * 60000 };
   if (pre) return { title: `${n} dans ${pre} min`, body: `À ${at}`, tag: `pre-${m}`, i, type: "pre", t: m * 60000 };
   const sound = type === "court" || type === "adhan";
   return { title: `C'est l'heure de ${n}`, body: `Il est ${at}` + (sound ? " · Touchez pour écouter l'adhan" : ""), tag: `p-${m}`, i, type, t: m * 60000 };
