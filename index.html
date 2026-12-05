@@ -711,15 +711,22 @@ function renderQibla(){const q=qibla(),dirs=["nord","nord-est","est","sud-est","
 (function(){const g=$("ticks");for(let a=0;a<360;a+=15){const l=document.createElementNS("http://www.w3.org/2000/svg","line");
   l.setAttribute("x1",150);l.setAttribute("x2",150);l.setAttribute("y1",12);l.setAttribute("y2",a%90?20:26);
   l.setAttribute("stroke-width",a%90?1:2);l.setAttribute("transform","rotate("+a+" 150 150)");g.append(l)}})();
-$("q-live").onclick=async()=>{
-  const help=$("q-help");let got=false;
-  const on=e=>{let h=null;if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
-    else if(e.absolute&&typeof e.alpha==="number")h=360-e.alpha;
-    if(h==null)return;got=true;heading=h;help.textContent="Boussole active : tournez-vous jusqu'à ce que la flèche pointe vers le haut.";renderQibla()};
-  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){
-      const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted")throw 0}
-    window.addEventListener("deviceorientationabsolute",on);window.addEventListener("deviceorientation",on)}catch(e){}
-  setTimeout(()=>{if(!got)help.textContent="La boussole du téléphone n'est pas accessible depuis cette page. Utilisez l'angle ci-dessus avec l'application Boussole de votre téléphone."},1500)};
+/* boussole : autorisation mémorisée, puis redemandée automatiquement (sans bouton) au toucher qui ouvre la Qibla */
+const CMP_KEY="rahim-boussole";let cmpOn=false,cmpGot=false;
+function cmpEvt(e){let h=null;if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
+  else if(e.absolute&&typeof e.alpha==="number")h=360-e.alpha;
+  if(h==null)return;if(!cmpGot){cmpGot=true;try{localStorage.setItem(CMP_KEY,"1")}catch(x){}}heading=h;
+  $("q-help").textContent="Boussole active : tournez-vous jusqu'à ce que la flèche pointe vers le haut.";$("q-live").hidden=true;if(curView()==="qibla")renderQibla()}
+function cmpListen(){if(cmpOn)return;cmpOn=true;window.addEventListener("deviceorientationabsolute",cmpEvt);window.addEventListener("deviceorientation",cmpEvt)}
+async function cmpStart(manual){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){
+      const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){if(manual)try{localStorage.removeItem(CMP_KEY)}catch(x){}throw 0}}
+    cmpListen()}catch(e){}
+  if(manual)setTimeout(()=>{if(!cmpGot)$("q-help").textContent="La boussole du téléphone n'est pas accessible. Vérifiez Réglages › Safari › Mouvement et orientation (ou utilisez l'angle ci-dessus avec l'app Boussole)."},1500)}
+$("q-live").onclick=()=>cmpStart(true);
+// déjà autorisée une fois : pas de bouton, on relance la boussole dans le toucher qui ouvre la Qibla
+const cmpKnown=()=>{try{return localStorage.getItem(CMP_KEY)==="1"}catch(x){return false}};
+document.addEventListener("click",e=>{if(cmpGot||!cmpKnown())return;const a=e.target.closest&&e.target.closest('a[href="#qibla"]');if(a||curView()==="qibla")cmpStart(false)},true);
+if(!(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission))cmpListen();
 
 /* ---------- Coran ---------- */
 const CDN="https://cdn.jsdelivr.net/npm/quran-json@3.1.2/dist/";
