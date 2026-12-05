@@ -102,6 +102,21 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
+    const mq = url.pathname.match(/^\/qe\/(french_rashid|french_montada)\/(\d{1,3})$/);
+    if (mq) {
+      const key = mq[1], n = +mq[2];
+      if (n < 1 || n > 114) return json({ error: "sourate" }, 404);
+      let part = await env.RAHIM.get(`qe:${key}:${n}`);
+      if (!part) {
+        const up = await fetch(`https://quranenc.com/api/v1/translation/sura/${key}/${n}`);
+        if (!up.ok) return json({ error: "source" }, 502);
+        const j = await up.json(), out = {};
+        for (const x of j.result || []) if (x.footnotes && String(x.footnotes).trim()) out[x.aya] = String(x.footnotes).trim();
+        part = JSON.stringify(out);
+        await env.RAHIM.put(`qe:${key}:${n}`, part);
+      }
+      return new Response(part, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=2592000", ...cors } });
+    }
     const mw = url.pathname.match(/^\/wbw\/(\d{1,3})$/);
     if (mw) {
       const n = +mw[1];

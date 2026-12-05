@@ -216,6 +216,9 @@ body.qbar-on #verses{padding-bottom:110px}
 .tf{display:none}
 .show-tf .tf{display:flex;flex-direction:column;gap:2px;border-left:3px solid var(--gold);padding-left:10px;font-size:calc(15px * var(--qs,1))}
 .show-tf .tf:empty{display:none}
+.tfb{white-space:pre-line;line-height:1.65}.tfb.cut{max-height:14em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.tfar{font-family:var(--f-ar);font-size:calc(20px * var(--qs,1));line-height:2}.tf .chip{align-self:flex-start;margin-top:4px}
+#tf-src[hidden]{display:none}
 .thead{border:0;padding:0}
 #tf-btn{border-color:var(--gold);color:var(--gold);font-weight:600}
 #tf-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
@@ -508,7 +511,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       <div id="msg" role="status"></div>
       <button class="btn warn" id="wipe">Effacer toutes mes données</button>
     </div>
-    <div class="note">Récitation : Mishary Rashid al-Afasy (mp3quran.net, quran.com, archive.org). Invocations du matin et du soir : texte et audio du recueil Hisn al-Muslim (projet Adhkar-json, lecture de Hamad al-Duraihim). Hadiths : projet libre hadith-api (fawazahmed0). Tafsir : Al-Mukhtasar en français (projet tafsir_api). Adhan : enregistrements de Mishary al-Afasy, Nasser al-Qatami, La Mecque et Malek Chebae (Fajr), recueil libre Athan-MP3 (abodehq). Minutage mot à mot : projet quran-align (CC BY 4.0), audio everyayah.com. Texte du Coran : jeu de données libre quran-json (arabe othmani, phonétique Tanzil, traduction française de M. Hamidullah), gardé sur l'appareil une fois chargé.</div>
+    <div class="note">Récitation : Mishary Rashid al-Afasy (mp3quran.net, quran.com, archive.org). Invocations du matin et du soir : texte et audio du recueil Hisn al-Muslim (projet Adhkar-json, lecture de Hamad al-Duraihim). Hadiths : projet libre hadith-api (fawazahmed0). Tafsir : Al-Mukhtasar en français, Ibn Kathir (anglais, abrégé), As-Sa'di et Ibn Kathir (arabe), via quran.com et le projet tafsir_api ; notes des traductions de Rachid Maach et du Centre International Nûr (QuranEnc.com). Adhan : enregistrements de Mishary al-Afasy, Nasser al-Qatami, La Mecque et Malek Chebae (Fajr), recueil libre Athan-MP3 (abodehq). Minutage mot à mot : projet quran-align (CC BY 4.0), audio everyayah.com. Texte du Coran : jeu de données libre quran-json (arabe othmani, phonétique Tanzil, traduction française de M. Hamidullah), gardé sur l'appareil une fois chargé.</div>
   </section>
   <section class="view" id="v-plus">
     <h2 style="font-size:24px">Plus</h2>
@@ -765,16 +768,41 @@ async function openSurah(n,v){
   if(S.quran.s!==n){S.quran.s=n;S.quran.v=v||0;save()}
   drawVerses();
   if(v){const t=$("v"+v);if(t)t.scrollIntoView()}}
-/* ---------- Tafsir (Al-Mukhtasar, français) ---------- */
-const TSRC=["https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/french-mokhtasar/","https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/french-mokhtasar/"],tmem={};
-async function tafsir(n){if(tmem[n])return tmem[n];let d=await dbGet("s","tf:"+n);
-  if(!d){let j=null;for(const b of TSRC){try{const r=await fetch(b+n+".json");if(r.ok){j=await r.json();break}}catch(e){}}if(!j)throw new Error("net");
-    d={};(Array.isArray(j)?j:(j.ayahs||[])).forEach(x=>{if(x&&x.text)d[x.ayah]=String(x.text)});if(!Object.keys(d).length)throw new Error("empty");try{await dbPut("s","tf:"+n,d)}catch(e){}}
-  return tmem[n]=d}
-function fillTafsir(){const on=!!S.quran.tf;$("q-read").classList.toggle("show-tf",on);$("tf-btn").setAttribute("aria-pressed",on?"true":"false");if(!on||!cur)return;const n=cur;
-  tafsir(n).then(m=>{if(cur!==n)return;document.querySelectorAll("#verses .tf").forEach(e=>{const t=m[e.dataset.v];e.textContent="";if(t)e.append(el("div","label","Tafsir"),el("div",null,t))})})
-    .catch(()=>{const e=document.querySelector("#verses .tf");if(e&&cur===n&&!e.textContent)e.append(el("div","note","Le tafsir de cette sourate n'a pas pu être chargé. Vérifiez la connexion, ou enregistrez-le hors ligne depuis l'onglet Savoir."))})}
+/* ---------- Tafsir : plusieurs sources (résumé et notes en français, Ibn Kathir en anglais, As-Sa'di et Ibn Kathir en arabe) ---------- */
+const TF={
+  res:{n:"Résumé",t:"Al-Mukhtasar (français)",slug:"french-mokhtasar",key:"tf:"},
+  notes:{n:"Notes",t:"Notes de la traduction de Rachid Maach et du Centre Nûr (QuranEnc)",qe:["french_rashid","french_montada"]},
+  ikEn:{n:"Ibn Kathir (EN)",t:"Tafsir Ibn Kathir, version abrégée (anglais)",slug:"en-tafisr-ibn-kathir",long:1},
+  sadi:{n:"As-Sa'di (AR)",t:"Tafsir As-Sa'di (arabe)",slug:"ar-tafseer-al-saddi",ar:1,long:1},
+  ikAr:{n:"Ibn Kathir (AR)",t:"Tafsir Ibn Kathir (arabe)",slug:"ar-tafsir-ibn-kathir",ar:1,long:1}};
+const tmem={};
+async function tafsirOf(src,n){const k=src+":"+n;if(tmem[k])return tmem[k];const T=TF[src],dk=(T.key||("tf-"+src+":"))+n;let d=null;try{d=await dbGet("s",dk)}catch(e){}
+  if(!d){d={};
+    if(T.qe){if(!PUSH_URL)throw new Error("net");let any=false;for(const key of T.qe){try{const r=await fetch(PUSH_URL+"/qe/"+key+"/"+n);if(!r.ok)continue;const j=await r.json();any=true;
+        const who=key==="french_rashid"?"Rachid Maach":"Centre International Nûr";for(const [a,f] of Object.entries(j))if(f)d[a]=(d[a]?d[a]+"\n\n":"")+who+" — "+f}catch(e){}}if(!any)throw new Error("net")}
+    else{let j=null;for(const b of ["https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/","https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/"]){try{const r=await fetch(b+T.slug+"/"+n+".json");if(r.ok){j=await r.json();break}}catch(e){}}
+      if(!j)throw new Error("net");(Array.isArray(j)?j:(j.ayahs||[])).forEach(x=>{if(x&&x.text)d[x.ayah]=String(x.text)});if(!Object.keys(d).length)throw new Error("empty")}
+    try{await dbPut("s",dk,d)}catch(e){}}
+  return tmem[k]=d}
+const tafsir=n=>tafsirOf("res",n);
+const tfSrc=()=>TF[S.quran.tfs]?S.quran.tfs:"res";
+function tfText(t){return String(t).replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\n{3,}/g,"\n\n").trim()}
+function tfBar(){let B=$("tf-src");if(!B){B=el("div","rbar");B.id="tf-src";$("q-read").querySelector(".rbar").after(B)}
+  B.hidden=!S.quran.tf;B.textContent="";if(!S.quran.tf)return;
+  Object.entries(TF).forEach(([k,x])=>{const c=el("button","chip",x.n);c.setAttribute("aria-pressed",tfSrc()===k?"true":"false");c.onclick=()=>{S.quran.tfs=k;save();fillTafsir()};B.append(c)})}
+function fillTafsir(){const on=!!S.quran.tf;$("q-read").classList.toggle("show-tf",on);$("tf-btn").setAttribute("aria-pressed",on?"true":"false");tfBar();if(!on||!cur)return;
+  const n=cur,src=tfSrc(),T=TF[src];document.querySelectorAll("#verses .tf").forEach(e=>{e.textContent="";e.append(el("div","note","Chargement du tafsir…"))});
+  tafsirOf(src,n).then(m=>{if(cur!==n||tfSrc()!==src)return;let last=0;
+    document.querySelectorAll("#verses .tf").forEach(e=>{const v=+e.dataset.v,t=m[v];e.textContent="";
+      if(t){last=v;const body=el("div","tfb",tfText(t));if(T.ar){body.lang="ar";body.dir="rtl";body.classList.add("tfar")}
+        e.append(el("div","label","Tafsir · "+T.n),body);
+        if(T.long&&body.textContent.length>700){body.classList.add("cut");const more=el("button","chip","Lire la suite");more.onclick=()=>{body.classList.toggle("cut");more.textContent=body.classList.contains("cut")?"Lire la suite":"Réduire"};e.append(more)}}
+      else if(T.long&&last)e.append(el("div","note","Expliqué avec le verset "+last+" (plus haut)."));
+      else if(src==="notes")e.append(el("div","note","Pas de note pour ce verset."))});
+    const f=document.querySelector("#verses .tf");if(f)f.prepend(el("div","note",T.t))})
+    .catch(()=>{if(cur!==n)return;document.querySelectorAll("#verses .tf").forEach((e,i)=>{e.textContent="";if(i===0)e.append(el("div","note","Ce tafsir n'a pas pu être chargé. Vérifiez la connexion (une sourate déjà ouverte reste ensuite disponible hors ligne)."))})})}
 $("tf-btn").onclick=()=>{S.quran.tf=S.quran.tf?0:1;save();fillTafsir()};
+
 /* ---------- Apprendre : écoute suivie mot à mot, récitation guidée, parcours ---------- */
 let rMode="lire",rFilter=null,raf=0;
 const TK=/^[ۖ-ۭؕ-ؚ\s]+$/;
