@@ -6,6 +6,7 @@
   "preview_urls": false,
   "compatibility_date": "2026-11-01",
   "kv_namespaces": [{ "binding": "RAHIM" }],
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

@@ -116,6 +116,9 @@ body.qbar-on #verses{padding-bottom:110px}
 .kchk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .vh:has(.kchk) .mk{margin-left:auto}.kahf .kt{display:flex;gap:12px;align-items:center}.kahf .ka{font-family:var(--f-ar);font-size:26px;color:var(--accent);line-height:1.2}
 .kahf b{display:block;font-size:17px}.kahf .btns{display:flex;gap:8px}.kahf .btns .btn{flex:1}
+.exp p{margin:6px 0;line-height:1.65}.exp .label{margin-top:12px}.exp .pt{position:relative;padding-left:16px;margin:6px 0;line-height:1.6}.exp .pt::before{content:"";position:absolute;left:2px;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.mk.cv{color:var(--accent);font-weight:600}
+.vh{gap:14px;justify-content:flex-end}.vh>:first-child{margin-right:auto}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bell.on{color:var(--accent)}
@@ -955,7 +958,7 @@ function drawVerses(){const n=cur,d=mem[n],V=$("verses");if(!d)return;if(act)act
     const h=el("div","vh");h.append(el("span","vn num",n+":"+vn));const a=el("div","a");a.lang="ar";const p=el("div","p",x[1]),f=el("div","f",x[2]);
     if(rMode==="lire"){const mk=el("button","mk",S.quran.v===vn&&S.quran.s===n?"Marque-page ici":"Marquer");
       mk.onclick=()=>{S.quran.s=n;S.quran.v=vn;save();V.querySelectorAll(".verse").forEach(e=>{e.classList.remove("marked");e.querySelector(".mk").textContent="Marquer"});w.classList.add("marked");mk.textContent="Marque-page ici"};
-      h.append(mk);toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>wordSheet(n,vn,j,t);a.append(sp," ")});
+      h.append(mk);const cv=el("button","mk cv","Comprendre");cv.onclick=()=>explainSheet(n,vn);h.append(cv);toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>wordSheet(n,vn,j,t);a.append(sp," ")});
       const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
     else{toks(x[0]).forEach((t,j)=>{const sp=el("span","w",t);sp.onclick=()=>{if(sp.classList.contains("m"))return;if(rMode==="suivi"){wordSheet(n,vn,j,t);return}const tm=TIM[n]&&TIM[n][i];L.rep=0;playVerse(vn,true,tm?tm[2*j]/1000:0)};a.append(sp," ")});
       if(rMode==="suivi"){const pb=el("button","mk","▶ Depuis ce verset");pb.onclick=()=>{L.rep=0;playVerse(vn)};h.append(pb);const tf=el("div","tf");tf.dataset.v=vn;w.append(h,a,p,f,tf)}
@@ -1768,6 +1771,28 @@ function kahfRender(){const fri=kahfDay(),key=fri?keyOf(fri):null,done=key&&S.ka
     const r=el("div","btns");r.append(go,ok);B.append(t);
     if(inQ){const bar=el("div","kbar"),f=el("i");f.style.width=Math.round(rd/110*100)+"%";bar.append(f);B.append(bar)}B.append(r)})}
 kahfRender();setInterval(kahfRender,60000);window.addEventListener("hashchange",kahfRender);
+
+
+/* ---------- Comprendre ce verset (explication rédigée à partir des tafsirs, service rahim-adhan + Workers AI) ---------- */
+const EXP_KEY="rahim-exp-";
+async function explainGet(n,v){const k=EXP_KEY+n+":"+v;try{const c=localStorage.getItem(k);if(c)return JSON.parse(c)}catch(e){}
+  if(!PUSH_URL)throw new Error("net");const r=await fetch(PUSH_URL+"/explain/"+n+"/"+v);if(!r.ok)throw new Error("srv");const j=await r.json();if(!j.text)throw new Error("vide");
+  try{localStorage.setItem(k,JSON.stringify(j))}catch(e){}return j}
+async function explainSheet(n,v){const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));
+  const h=el("h2",null,"Comprendre le verset "+n+":"+v);h.style.fontSize="19px";
+  const x=mem[n]&&mem[n][v-1],ar=el("div","a",x?x[0]:"");ar.lang="ar";ar.style.cssText="font-size:26px;line-height:1.9;margin:6px 0";
+  const fr=el("div","f",x?x[2]:"");fr.style.cssText="font-weight:600;margin-bottom:8px";
+  const body=el("div","exp");body.append(el("div","note","Préparation de l'explication… (la première fois, cela peut prendre une vingtaine de secondes)"));
+  const tf=el("button","btn ghost","Voir les tafsirs complets");tf.style.cssText="width:100%;margin-top:12px";tf.onclick=()=>{adhClose();S.quran.tf=1;save();fillTafsir();const t=$("v"+v);if(t)t.scrollIntoView({block:"start"})};
+  const ok=el("button","btn","Fermer");ok.style.cssText="width:100%;margin-top:8px";ok.onclick=adhClose;
+  sh.append(h,ar,fr,body,tf,ok);bg.hidden=false;sh.scrollTop=0;
+  try{const j=await explainGet(n,v);body.textContent="";
+    String(j.text).split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const t=l.replace(/^[#*\s]+|[*:\s]+$/g,"");
+      if(/^(Contexte|Sens du verset|Ce que l'on peut retenir|Ce qu’on peut retenir)$/i.test(t))body.append(el("div","label",t));
+      else if(/^[-•]/.test(l))body.append(el("div","pt",l.replace(/^[-•]\s*/,"").replace(/\*+/g,"")));
+      else body.append(el("p",null,l.replace(/\*+/g,"")))});
+    body.append(el("div","note","Explication rédigée automatiquement à partir des tafsirs ("+(j.sources||[]).join(", ")+"). Elle peut contenir des imprécisions : pour une question importante, référez-vous aux tafsirs complets ou à une personne de science."))}
+  catch(e){body.textContent="";body.append(el("div","note",navigator.onLine===false?"L'explication demande une connexion la première fois.":"L'explication n'a pas pu être préparée pour le moment. Réessayez dans un instant, ou ouvrez les tafsirs complets."))}}
 
 adhSettings();
 

@@ -16,6 +16,47 @@ export function sliceSurah(txt, n) {
   if (b < 0) return null;
   return txt.slice(a + head.length - 1, b + 1);
 }
+// « Comprendre ce verset » : explication en français, rédigée par Workers AI uniquement à partir des tafsirs, gardée en KV.
+const TAPI = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/";
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const strip = (t) => String(t || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+async function tafsirAyah(slug, s, v, back = 0) {
+  for (let a = v; a >= Math.max(1, v - back); a--) {
+    try {
+      const r = await fetch(`${TAPI}${slug}/${s}/${a}.json`);
+      if (!r.ok) continue;
+      const t = strip((await r.json()).text);
+      if (t) return { from: a, text: t };
+    } catch {}
+  }
+  return null;
+}
+export async function explain(env, s, v) {
+  const key = `exp:v1:${s}:${v}`, hit = await env.RAHIM.get(key);
+  if (hit) return JSON.parse(hit);
+  let tr = "", notes = "";
+  try {
+    const r = await fetch(`https://quranenc.com/api/v1/translation/aya/french_rashid/${s}/${v}`);
+    if (r.ok) { const j = await r.json(), x = j.result || {}; tr = strip(x.translation); notes = strip(x.footnotes); }
+  } catch {}
+  const [res, ik, sadi] = await Promise.all([tafsirAyah("french-mokhtasar", s, v), tafsirAyah("en-tafisr-ibn-kathir", s, v, 12), tafsirAyah("ar-tafseer-al-saddi", s, v, 6)]);
+  if (!res && !ik && !sadi) throw new Error("sources");
+  const src = [
+    tr && `TRADUCTION (Rachid Maach) : ${tr}`,
+    notes && `NOTES DU TRADUCTEUR : ${notes.slice(0, 1500)}`,
+    res && `AL-MUKHTASAR (français) : ${res.text.slice(0, 2500)}`,
+    ik && `IBN KATHIR (anglais${ik.from !== v ? ", commentaire commun à partir du verset " + ik.from : ""}) : ${ik.text.slice(0, 9000)}`,
+    sadi && `AS-SA'DI (arabe${sadi.from !== v ? ", commentaire commun à partir du verset " + sadi.from : ""}) : ${sadi.text.slice(0, 3500)}`,
+  ].filter(Boolean).join("\n\n");
+  const sys = "Tu es un enseignant musulman sunnite qui explique le Coran en français simple à une famille. Tu t'appuies UNIQUEMENT sur les extraits de tafsir fournis : n'invente rien, ne cite aucun hadith, verset ou savant qui n'y figure pas, et ne donne pas d'avis personnel ni de fatwa. Si les extraits ne disent rien sur un point, n'en parle pas. Réponds en français, sans formule d'introduction, avec exactement ces trois rubriques, chacune commençant par son titre sur une ligne seule :\nContexte\nSens du verset\nCe que l'on peut retenir\nSous « Sens du verset », explique les mots ou expressions clés (en translittération simple) et le sens général. Sous « Ce que l'on peut retenir », 2 à 4 points courts commençant par « - ». 180 à 320 mots au total. Écris « Allah » et non « Dieu ».";
+  const out = await env.AI.run(MODEL, { messages: [{ role: "system", content: sys }, { role: "user", content: `Sourate ${s}, verset ${v}.\n\n${src}` }], max_tokens: 900, temperature: 0.2 });
+  const text = String((out && (out.response || out.result?.response)) || "").trim();
+  if (!text) throw new Error("ai");
+  const data = { s, v, text, sources: ["Al-Mukhtasar", ik && "Ibn Kathir", sadi && "As-Sa'di", tr && "Rachid Maach"].filter(Boolean) };
+  await env.RAHIM.put(key, JSON.stringify(data));
+  return data;
+}
+
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -102,6 +143,12 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
+    const me = url.pathname.match(/^\/explain\/(\d{1,3})\/(\d{1,3})$/);
+    if (me) {
+      const n = +me[1], v = +me[2];
+      if (n < 1 || n > 114 || v < 1 || v > 286) return json({ error: "verset" }, 404);
+      try { return json(await explain(env, n, v)); } catch (e) { return json({ error: String(e.message || e) }, 502); }
+    }
     const mq = url.pathname.match(/^\/qe\/(french_rashid|french_montada)\/(\d{1,3})$/);
     if (mq) {
       const key = mq[1], n = +mq[2];
