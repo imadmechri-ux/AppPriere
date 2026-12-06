@@ -261,17 +261,17 @@ body.qbar-on #verses{padding-bottom:110px}
 .dua .cnt[data-done="1"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
 .dua .player,.dcount{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
 .dcount{display:flex;align-items:center;gap:16px}
-.dring{position:relative;width:74px;height:74px;margin:15px 12px 15px 15px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent);flex:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .25s,color .25s}
+.dring{position:relative;width:58px;height:58px;margin:12px 10px 12px 12px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent);flex:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .25s,color .25s}
 .dring:active{transform:scale(.95)}
-.dring svg{position:absolute;inset:-15px;width:106px;height:106px;transform:rotate(-90deg);overflow:visible}
+.dring svg{position:absolute;inset:-12px;width:82px;height:82px;transform:rotate(-90deg);overflow:visible}
 .rtrack{stroke:color-mix(in srgb,var(--accent) 22%,var(--surface))}.rprog{stroke:var(--accent);transition:stroke-dashoffset .25s ease,stroke .25s}
 .bead{fill:color-mix(in srgb,var(--accent) 55%,var(--surface));transition:fill .2s,r .2s}.bead.on{fill:var(--surface)}
 [data-done="1"] .rprog{stroke:var(--gold)}[data-done="1"] .bead{fill:var(--surface)}
 .plus1{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:700 15px var(--f-display);color:var(--accent);pointer-events:none;animation:plus1 .7s ease-out forwards}
 @keyframes plus1{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-26px)}}
 .rdone{animation:rdone .6s ease-out}@keyframes rdone{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 70%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
-.dcount .di b{font-size:20px}.dcount .di .left{color:var(--accent);font-weight:600;font-size:14px}
-.dring .c{position:relative;font-family:var(--f-display);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums}
+.dcount .di b{font-size:18px}.dcount .di .left{color:var(--accent);font-weight:600;font-size:14px}
+.dring .c{position:relative;font-family:var(--f-display);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
 .dcount .di{flex:1;display:flex;flex-direction:column;gap:2px}
 .dcount[data-done="1"] .dring{background:var(--gold);color:var(--surface);box-shadow:none}
 .feat{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:18px;padding:16px;background:var(--accent);color:var(--accent-ink)}
@@ -280,7 +280,7 @@ body.qbar-on #verses{padding-bottom:110px}
 .hide-ar .a,.hide-ph .p,.hide-fr .f{display:none}
 
 /* Tasbih */
-.ringwrap{position:relative;width:min(72vw,280px);aspect-ratio:1;margin:6px auto}
+.ringwrap{position:relative;width:min(62vw,240px);aspect-ratio:1;margin:6px auto}
 .ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 #tap{position:absolute;inset:12.5%;border-radius:50%;border:0;background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent);display:flex;transition:background .25s,color .25s;
   flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -1189,7 +1189,7 @@ function beadsPaint(g,n,k){const b=g.children,m=b.length;for(let i=0;i<m;i++)b[i
 function plusOne(host){const s=el("span","plus1","+1");host.append(s);setTimeout(()=>s.remove(),700)}
 function counter(d,changed){const n=d.n||1,w=el("div","dcount"),b=el("button","dring"),num=el("span","c num"),di=el("div","di"),lab=el("b"),sub=el("span","note","Recommandé : "+n+" fois"),left=el("span","left"),rs=el("button","chip","Zéro");
   b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rtrack" cx="50" cy="50" r="44" fill="none" stroke-width="9"/><circle class="rg rprog" cx="50" cy="50" r="44" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/><g class="beads"></g></svg>';
-  b.append(num);b.setAttribute("aria-label","Compter une récitation");rs.setAttribute("aria-label","Remettre le compteur à zéro");di.append(lab,left,sub);w.append(b,di,rs);const bg=b.querySelector(".beads");beadsDraw(bg,n,44,n<=40?2.4:2.1);
+  b.append(num);b.setAttribute("aria-label","Compter une récitation");rs.setAttribute("aria-label","Remettre le compteur à zéro");di.append(lab,left,sub);w.append(b,di,rs);const bg=b.querySelector(".beads");beadsDraw(bg,n,44,n<=40?2.6:2.3);
   const paint=()=>{const k=dCnt()[d.id]||0,done=k>=n;num.textContent=done?"✓":k;lab.textContent=done?"Fait aujourd'hui":k+" sur "+n;left.textContent=done?"":k?"Encore "+(n-k):"Touchez le cercle ou l'écran";left.hidden=done;beadsPaint(bg,n,k);
     b.querySelector(".rg").setAttribute("stroke-dashoffset",(276.5*(1-Math.min(1,k/n))).toFixed(1));w.dataset.done=done?"1":"0"};
   b.onclick=()=>{const c=dCnt();let k=c[d.id]||0;k=k>=n?1:k+1;c[d.id]=k;if(k===n){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}b.classList.remove("rdone");void b.offsetWidth;b.classList.add("rdone")}else plusOne(b);save();paint();changed&&changed();
