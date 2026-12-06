@@ -1187,10 +1187,10 @@ function beadsDraw(g,n,R,rad){g.textContent="";const m=beadCount(n);for(let i=0;
   c.setAttribute("cx",(50+R*Math.cos(a)).toFixed(2));c.setAttribute("cy",(50+R*Math.sin(a)).toFixed(2));c.setAttribute("r",rad);c.setAttribute("class","bead");g.append(c)}}
 function beadsPaint(g,n,k){const b=g.children,m=b.length;for(let i=0;i<m;i++)b[i].classList.toggle("on",k>=Math.round((i+1)*n/m))}
 function plusOne(host){const s=el("span","plus1","+1");host.append(s);setTimeout(()=>s.remove(),700)}
-function counter(d,changed){const n=d.n||1,w=el("div","dcount"),b=el("button","dring"),num=el("span","c num"),di=el("div","di"),lab=el("b"),sub=el("span","note","Recommandé : "+n+" fois"),left=el("span","left"),rs=el("button","chip","Zéro");
+function counter(d,changed){const n=d.n||1,w=el("div","dcount"),b=el("button","dring"),num=el("span","c num"),di=el("div","di"),lab=el("b"),sub=el("span","note","Recommandé : "+n+" fois"),rs=el("button","chip","Zéro");
   b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rtrack" cx="50" cy="50" r="44" fill="none" stroke-width="9"/><circle class="rg rprog" cx="50" cy="50" r="44" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/><g class="beads"></g></svg>';
-  b.append(num);b.setAttribute("aria-label","Compter une récitation");rs.setAttribute("aria-label","Remettre le compteur à zéro");di.append(lab,left,sub);w.append(b,di,rs);const bg=b.querySelector(".beads");beadsDraw(bg,n,44,n<=40?2.6:2.3);
-  const paint=()=>{const k=dCnt()[d.id]||0,done=k>=n;num.textContent=done?"✓":k;lab.textContent=done?"Fait aujourd'hui":k+" sur "+n;left.textContent=done?"":k?"Encore "+(n-k):"Touchez le cercle ou l'écran";left.hidden=done;beadsPaint(bg,n,k);
+  b.append(num);b.setAttribute("aria-label","Compter une récitation");rs.setAttribute("aria-label","Remettre le compteur à zéro");di.append(lab,sub);w.append(b,di,rs);const bg=b.querySelector(".beads");beadsDraw(bg,n,44,n<=40?2.6:2.3);
+  const paint=()=>{const k=dCnt()[d.id]||0,done=k>=n;num.textContent=done?"✓":k;lab.textContent=done?"Fait aujourd'hui":k+" sur "+n;beadsPaint(bg,n,k);
     b.querySelector(".rg").setAttribute("stroke-dashoffset",(276.5*(1-Math.min(1,k/n))).toFixed(1));w.dataset.done=done?"1":"0"};
   b.onclick=()=>{const c=dCnt();let k=c[d.id]||0;k=k>=n?1:k+1;c[d.id]=k;if(k===n){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}b.classList.remove("rdone");void b.offsetWidth;b.classList.add("rdone")}else plusOne(b);save();paint();changed&&changed();
     if(k===n)w.dispatchEvent(new CustomEvent("duadone",{bubbles:true}))};
