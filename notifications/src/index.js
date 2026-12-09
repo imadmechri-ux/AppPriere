@@ -61,7 +61,31 @@ const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const concat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
-const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" };
+// Sécurité : seule l'appli Rahim (GitHub Pages) peut utiliser le service depuis un navigateur.
+const APP_ORIGIN = "https://imadmechri-ux.github.io";
+const cors = { "access-control-allow-origin": APP_ORIGIN, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type", vary: "origin" };
+const MAX_SUBS = 100, MAX_BODY = 200000;
+// Services d'envoi de notifications reconnus (Apple, Google, Mozilla, Microsoft) : on n'envoie rien ailleurs.
+const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+const TYPES = new Set(["off", "notif", "bip", "court", "adhan", "kahf", "dua", "pre"]);
+// Limite de débit par adresse IP : binding Cloudflare « RL » s'il existe, sinon compteur en mémoire.
+const hits = new Map();
+async function tooMany(env, req, what) {
+  const ip = req.headers.get("cf-connecting-ip") || "?";
+  if (env.RL && env.RL.limit) { try { const { success } = await env.RL.limit({ key: what + ":" + ip }); return !success; } catch {} }
+  const now = Date.now(), k = what + ":" + ip, h = hits.get(k);
+  if (!h || now - h.t > 60000) { hits.set(k, { t: now, n: 1 }); if (hits.size > 5000) hits.clear(); return false; }
+  return ++h.n > 20;
+}
+const fromApp = (req) => req.headers.get("origin") === APP_ORIGIN;
+function cleanEvent(e) {
+  if (!Array.isArray(e) || !Number.isInteger(e[0])) return null;
+  const i = Number.isInteger(e[1]) && e[1] >= 0 && e[1] <= 7 ? e[1] : 0;
+  const pre = Number.isInteger(e[2]) && e[2] >= 0 && e[2] <= 180 ? e[2] : 0;
+  const at = typeof e[3] === "string" && /^\d{1,2}:\d{2}$/.test(e[3]) ? e[3] : "";
+  const type = TYPES.has(e[4]) ? e[4] : "notif";
+  return [e[0], i, pre, at, type];
+}
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", ...cors } });
 
 async function vapid(env) {
@@ -142,6 +166,10 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
+    if (url.pathname === "/") return json({ service: "rahim-adhan", ok: true, v: 2 });
+    const sensitive = /^\/(sub|unsub|explain)(\/|$)/.test(url.pathname);
+    if (sensitive && !fromApp(req)) return json({ error: "origine" }, 403);
+    if (sensitive && (await tooMany(env, req, url.pathname.split("/")[1]))) return json({ error: "trop de demandes" }, 429);
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
     const me = url.pathname.match(/^\/explain\/(\d{1,3})\/(\d{1,3})$/);
     if (me) {
@@ -179,13 +207,20 @@ export default {
       return new Response(part, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=2592000", ...cors } });
     }
     if (req.method === "POST" && (url.pathname === "/sub" || url.pathname === "/unsub")) {
-      let b; try { b = await req.json(); } catch { return json({ error: "json" }, 400); }
+      if (+(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "taille" }, 413);
+      let b; try { const t = await req.text(); if (t.length > MAX_BODY) return json({ error: "taille" }, 413); b = JSON.parse(t); } catch { return json({ error: "json" }, 400); }
       const sub = b && b.sub;
-      if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint)) return json({ error: "sub" }, 400);
+      if (!sub || typeof sub.endpoint !== "string" || sub.endpoint.length > 1000) return json({ error: "sub" }, 400);
+      let host; try { const u = new URL(sub.endpoint); if (u.protocol !== "https:") throw 0; host = u.hostname; } catch { return json({ error: "sub" }, 400); }
+      if (!PUSH_HOSTS.test(host)) return json({ error: "service" }, 400);
       const id = await idOf(sub.endpoint), subs = await loadSubs(env);
       if (url.pathname === "/unsub") { delete subs[id]; await env.RAHIM.put("subs", JSON.stringify(subs)); return json({ ok: true }); }
-      if (!sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "keys" }, 400);
-      const ev = (Array.isArray(b.ev) ? b.ev : []).filter((e) => Array.isArray(e) && Number.isFinite(e[0])).slice(0, MAX_EVENTS);
+      if (!sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" || sub.keys.p256dh.length > 200 || sub.keys.auth.length > 100) return json({ error: "keys" }, 400);
+      const ev = (Array.isArray(b.ev) ? b.ev : []).slice(0, MAX_EVENTS).map(cleanEvent).filter(Boolean);
+      // Ménage : on retire les abonnements dont tous les rappels sont passés ; on plafonne le nombre total.
+      const nowMin = Math.floor(Date.now() / 60000);
+      for (const [k, x] of Object.entries(subs)) if (k !== id && !(x.ev || []).some((e) => e[0] >= nowMin)) delete subs[k];
+      if (!subs[id] && Object.keys(subs).length >= MAX_SUBS) return json({ error: "complet" }, 503);
       subs[id] = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, ev, at: Date.now() };
       await env.RAHIM.put("subs", JSON.stringify(subs));
       if (b.test) { const v = await vapid(env); const s = await push(v, subs[id], { title: "Rahim", body: "Les notifications fonctionnent.", tag: "test", type: "test" }); return json({ ok: true, test: s }); }
