@@ -477,6 +477,10 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   <section class="view" id="v-donnees">
     <div class="card stack">
       <h2 style="font-size:18px">Horaires</h2>
+      <div class="switch">
+        <div><b>Localisation automatique</b><div class="note">Rahim vous localise à chaque ouverture</div></div>
+        <button class="tog" id="autoloc" aria-pressed="true" aria-label="Localisation automatique à chaque ouverture"></button>
+      </div>
       <button class="btn" id="geo" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Me localiser</button>
       <div class="field"><label for="csearch">Rechercher une ville</label><input id="csearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex. Casablanca, Lille, Bruxelles…"></div>
       <div id="geomsg" class="note" role="status"></div>
@@ -579,7 +583,7 @@ const PHRASES=[["سُبْحَانَ ٱللَّٰه","Subhânallâh"],["ٱلْح�
 const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
-const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},method:"MF",asr:1,hadj:0,log:{},
+const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},autoLoc:1,method:"MF",asr:1,hadj:0,log:{},
   tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",hist:{},hsz:1,kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
@@ -1360,32 +1364,49 @@ function renderData(){const c=$("city");c.textContent="";let found=false;
   const o=el("option",null,"Saisir des coordonnées");o.value="x";c.append(o);
   $("custom").hidden=true;$("lat").value=S.loc.lat;$("lng").value=S.loc.lng;
   const m=$("method");m.textContent="";for(const k in METHODS){const p=el("option",null,METHODS[k][0]);p.value=k;p.selected=k===S.method;m.append(p)}
-  $("asr").value=S.asr;$("hadj").value=S.hadj}
+  $("asr").value=S.asr;$("hadj").value=S.hadj;$("autoloc").setAttribute("aria-pressed",S.autoLoc?"true":"false")}
 $("city").onchange=e=>{const v=e.target.value;if(v==="cur")return;if(v==="x"){$("custom").hidden=false;return}
-  else{const x=CITIES[+v];S.loc={name:x[0],lat:x[1],lng:x[2]};$("custom").hidden=true}save();renderHead()};
+  else{const x=CITIES[+v];S.loc={name:x[0],lat:x[1],lng:x[2]};$("custom").hidden=true}autoOff();save();renderHead()};
 function custom(){const a=parseFloat($("lat").value.replace(",",".")),b=parseFloat($("lng").value.replace(",","."));
-  if(a>=-66&&a<=66&&b>=-180&&b<=180){S.loc={name:"Lieu personnalisé",lat:a,lng:b};save();renderHead();say("")}
+  if(a>=-66&&a<=66&&b>=-180&&b<=180){S.loc={name:"Lieu personnalisé",lat:a,lng:b};autoOff();save();renderHead();say("")}
   else say("Coordonnées non valides. Latitude entre −66 et 66, longitude entre −180 et 180.")}
 $("lat").onchange=custom;$("lng").onchange=custom;
 /* Localisation automatique et recherche de ville */
 const gsay=m=>{$("geomsg").textContent=m};
 function setLoc(name,lat,lng,note){S.loc={name,lat:+(+lat).toFixed(4),lng:+(+lng).toFixed(4)};save();renderHead();renderData();$("cres").textContent="";$("csearch").value="";
   gsay("Horaires calculés pour "+name+(note||"")+".")}
-$("geo").onclick=()=>{const b=$("geo");if(!navigator.geolocation){gsay("La localisation n'est pas disponible sur cet appareil. Recherchez votre ville ci-dessous.");return}
-  b.disabled=true;gsay("Recherche de votre position…");
-  navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude;let name="Ma position";
+/* silent = ouverture de l'appli : pas de message d'attente, pas d'alerte si refus ; on ne change rien si l'on n'a pas bougé (moins de 2 km) */
+let locBusy=false,locLast=0;
+function locate(silent){const b=$("geo");if(!navigator.geolocation){if(!silent)gsay("La localisation n'est pas disponible sur cet appareil. Recherchez votre ville ci-dessous.");return}
+  if(locBusy)return;locBusy=true;locLast=Date.now();if(!silent){b.disabled=true;gsay("Recherche de votre position…")}
+  navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude;
+      const km=Math.hypot((lat-S.loc.lat)*111,(lng-S.loc.lng)*111*Math.cos(lat*Math.PI/180));
+      if(silent&&km<2){locBusy=false;return}
+      let name="Ma position";
       try{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fr&lat="+lat+"&lon="+lng);const j=await r.json(),a=j.address||{};
         name=a.city||a.town||a.village||a.municipality||a.suburb||a.county||name}catch(e){}
-      b.disabled=false;if(Math.abs(lat)>66){gsay("Votre position est trop au nord ou au sud pour un calcul fiable des horaires.");return}setLoc(name,lat,lng," (votre position)")},
-    e=>{b.disabled=false;gsay(e.code===1?"Localisation refusée. Autorisez-la dans Réglages de l'iPhone › Confidentialité et sécurité › Service de localisation, ou recherchez votre ville ci-dessous.":"Position introuvable pour le moment. Réessayez, ou recherchez votre ville ci-dessous.")},
-    {enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
+      locBusy=false;b.disabled=false;if(Math.abs(lat)>66){gsay("Votre position est trop au nord ou au sud pour un calcul fiable des horaires.");return}
+      if(silent&&!S.autoLoc)return;setLoc(name,lat,lng," (votre position)")},
+    e=>{locBusy=false;b.disabled=false;if(silent)return;gsay(e.code===1?"Localisation refusée. Autorisez-la dans Réglages de l'iPhone › Confidentialité et sécurité › Service de localisation, ou recherchez votre ville ci-dessous.":"Position introuvable pour le moment. Réessayez, ou recherchez votre ville ci-dessous.")},
+    {enableHighAccuracy:false,timeout:silent?12000:15000,maximumAge:silent?300000:600000})}
+function autoOff(){if(!S.autoLoc)return;S.autoLoc=0;$("autoloc").setAttribute("aria-pressed","false");
+  setTimeout(()=>gsay("Localisation automatique désactivée : Rahim garde le lieu choisi. Réactivez-la en haut de cette carte."),0)}
+async function autoLocate(){if(!S.autoLoc||document.hidden)return;
+  try{if(navigator.permissions){const st=await navigator.permissions.query({name:"geolocation"});if(st.state==="denied")return}}catch(e){}
+  locate(true)}
+$("geo").onclick=()=>{if(!S.autoLoc){S.autoLoc=1;save();$("autoloc").setAttribute("aria-pressed","true")}locate(false)};
+$("autoloc").onclick=()=>{S.autoLoc=S.autoLoc?0:1;save();$("autoloc").setAttribute("aria-pressed",S.autoLoc?"true":"false");
+  if(S.autoLoc){gsay("Rahim vous localisera à chaque ouverture.");locate(false)}else gsay("Localisation automatique désactivée.")};
+// à chaque ouverture, et à chaque retour dans l'appli après plus de 10 minutes
+setTimeout(autoLocate,800);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-locLast>600000)autoLocate()});
 let cT=0,cQ=0;
 $("csearch").oninput=e=>{clearTimeout(cT);const q=e.target.value.trim(),R=$("cres");if(q.length<2){R.textContent="";return}
   cT=setTimeout(async()=>{const id=++cQ;try{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=fr&format=json&name="+encodeURIComponent(q));
       const j=await r.json();if(id!==cQ)return;R.textContent="";const L=j.results||[];
       if(!L.length){R.append(el("div","note","Aucune ville trouvée."));return}
       L.forEach(x=>{const b=el("button","chip",x.name+" · "+[x.admin1,x.country].filter(Boolean).join(", "));b.style.cssText="text-align:left;width:100%;min-height:46px";
-        b.onclick=()=>setLoc(x.name,x.latitude,x.longitude);R.append(b)})}
+        b.onclick=()=>{autoOff();setLoc(x.name,x.latitude,x.longitude)};R.append(b)})}
     catch(err){if(id===cQ){R.textContent="";R.append(el("div","note","Recherche indisponible sans connexion. Choisissez dans la liste."))}}},350)};
 $("method").onchange=e=>{S.method=e.target.value;save();renderHead()};
 $("asr").onchange=e=>{S.asr=+e.target.value;save()};
