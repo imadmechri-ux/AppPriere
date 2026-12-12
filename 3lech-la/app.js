@@ -233,15 +233,46 @@ const prettyCode = (c) => (c || "").replace(/(.{4})(?=.)/g, "$1-");
 /* ───────────── Voix ───────────── */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let voice = null;
+/* Choisit la voix anglaise la plus naturelle de l'appareil (voix « Natural », « Enhanced », Google…),
+   de préférence une voix de femme claire, en anglais britannique puis américain. */
+function voiceScore(v) {
+  const n = v.name.toLowerCase(), l = v.lang.replace("_", "-").toLowerCase();
+  let s = 0;
+  if (l === "en-gb") s += 30; else if (l === "en-us") s += 25; else if (/^en-(au|ie|ca|nz)/.test(l)) s += 10;
+  if (/natural|neural|online/.test(n)) s += 50;
+  if (/premium|enhanced|amélior|premium/.test(n)) s += 45;
+  if (/google/.test(n)) s += 35;
+  if (/sonia|libby|maisie|aria|jenny|ana|emma|serena|kate|stephanie|samantha|karen|moira|martha|ava|zoe|allison|susan|female/.test(n)) s += 15;
+  if (/novelty|whisper|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|zarvox|albert|fred|junior|ralph|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley/.test(n)) s -= 100;
+  if (v.localService) s += 3;
+  return s;
+}
 function pickVoice() {
   if (!("speechSynthesis" in window)) return;
   const vs = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang));
-  voice = vs.find((v) => /en[-_]GB/i.test(v.lang) && /google|natural|daniel|serena|kate/i.test(v.name)) || vs.find((v) => /en[-_]US/i.test(v.lang) && /google|natural|samantha|aria|jenny/i.test(v.name)) || vs.find((v) => /en[-_](GB|US)/i.test(v.lang)) || vs[0] || null;
+  voice = vs.sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null;
 }
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, rate = 0.85) {
-  if (!("speechSynthesis" in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = voice ? voice.lang : "en-GB"; if (voice) u.voice = voice; u.rate = rate; speechSynthesis.speak(u); } catch {}
+/* Voix posée pour les enfants : un peu lente et claire. Toucher deux fois le même mot = version très lente. */
+let lastSay = { text: "", at: 0 };
+function say(text, rate) {
+  if (!("speechSynthesis" in window) || !text) return;
+  const clean = String(text).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/[_*#]/g, " ").trim();
+  if (!clean) return;
+  const again = clean === lastSay.text && Date.now() - lastSay.at < 5000;
+  lastSay = { text: again ? "" : clean, at: Date.now() };
+  const r = rate || (again ? 0.55 : 0.8);
+  try {
+    if (!voice) pickVoice();
+    speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = voice ? voice.lang.replace("_", "-") : "en-GB";
+    if (voice) u.voice = voice;
+    u.rate = r; u.pitch = 1.05; u.volume = 1;
+    /* Petit délai : évite que Chrome avale le mot juste après cancel() */
+    setTimeout(() => { try { speechSynthesis.speak(u); } catch {} }, 60);
+  } catch {}
 }
 let actx = null;
 function beep(ok) {

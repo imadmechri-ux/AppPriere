@@ -7,5 +7,6 @@ Adresse : https://imadmechri-ux.github.io/AppPriere/3lech-la/
 - Points à chaque bonne réponse, étoiles par leçon, bonus ; les points s'échangent contre des récompenses
   que les parents valident (espace parents protégé par code, question secrète si oubli).
 - Temps d'écran : pause de 5 min après 1 h, 2 h maximum par jour (réglable, +15 min possible).
+- Voix : la plus naturelle de l'appareil, posée pour les enfants ; toucher deux fois le même mot le répète très lentement.
 - Synchronisation entre les appareils de la famille : service gratuit Cloudflare dans le dossier sync/
   (bouton « Deploy to Cloudflare » dans sync/README.md). Sans lui, chaque appareil garde ses données pour lui.
