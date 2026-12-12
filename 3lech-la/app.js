@@ -391,11 +391,22 @@ VIEWS.join = (v) => `${topBar(t("joinTitle"), "home0")}<div class="card stack"><
 
 /* Espace enfant */
 function kidHeader(k, title, back = "home0") {
-  return `<div class="top"><button class="btn-ghost btn-sm" data-a="${back}">${LANG === "ar" ? "→" : "←"}</button><div class="title">${esc(k.avatar)} ${title}</div><span class="pill">⭐ ${balance(k.id)}</span>${langBtn(k.lang, "kidLang")}</div>`;
+  return `<div class="top"><button class="btn-ghost btn-sm" data-a="${back}">${LANG === "ar" ? "→" : "←"}</button><div class="title">${esc(k.avatar)} ${title}</div><span class="pill">⭐ ${balance(k.id)}</span><button class="btn-ghost btn-sm" data-a="kidLang" title="Langue / اللغة">🌐 ${k.lang === "ar" ? "Français" : "العربية"}</button></div>`;
 }
 const kidTabs = (k, on) => `<div class="tabs">${[["kid", "🗺️ " + t("path")], ["kreview", "🔁 " + t("review")], ["kshop", "🎁 " + t("shop")], ["kreqs", "📬 " + t("myReq")]].map(([n, l]) => `<button class="${on === n ? "on" : ""}" data-a="kidTab" data-x="${n}">${l}</button>`).join("")}</div>`;
+VIEWS.chooseLang = (v) => {
+  const k = S.kids[v.kid];
+  return `<div class="top"><button class="btn-ghost btn-sm" data-a="home0">←</button><div class="title">${esc(k.avatar)} ${esc(k.name)}</div></div>
+  <div class="card stack center"><div class="hero">🌍</div><h1>Choisis ta langue<br><span dir="rtl">اختر لغتك</span></h1>
+  <p class="muted">Pour les consignes et les explications · للتعليمات والشروحات</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+   <button class="btn-sun" style="min-height:110px;font-size:24px" data-a="pickLang" data-x="fr">🇫🇷<br>Français</button>
+   <button class="btn-sun" style="min-height:110px;font-size:26px" data-a="pickLang" data-x="ar">🇹🇳<br>العربية</button></div>
+  <p class="muted small">Tu pourras changer quand tu veux avec le bouton 🌐 · يمكنك التغيير متى شئت بزر 🌐</p></div>`;
+};
 VIEWS.kid = (v) => {
   const k = S.kids[v.kid];
+  if (!k.langSet) return VIEWS.chooseLang(v);
   if (!k.placed) return `${kidHeader(k, esc(k.name))}<div class="card stack center"><div class="hero">🧭</div><h1>${t("testTitle")}</h1><p>${t("testTxt")}</p><button class="btn-sun wide" data-a="startTest">${t("start")}</button></div>`;
   const lvNames = TX.lvlNames[LANG === "ar" ? 1 : 0];
   let html = `${kidHeader(k, esc(k.name))}${kidTabs(k, "kid")}<div class="row"><span class="pill teal">${LEVELS[currentLevel(k.id) - 1].icon} ${t("level")} ${currentLevel(k.id)} · ${lvNames[currentLevel(k.id) - 1]}</span><span class="pill violet">⏱️ ${fmtMin(todaySec(k.id))} / ${(S.settings.dayMax || 120) + extraMin(k.id)} ${t("min")}</span></div>`;
@@ -635,7 +646,8 @@ VIEWS.pfam = () => {
 /* ───────────── Actions ───────────── */
 const A = {
   uiLang() { L.ui = L.ui === "ar" ? "fr" : "ar"; persist(); render(); },
-  kidLang() { const k = S.kids[view.kid]; k.lang = k.lang === "ar" ? "fr" : "ar"; k.upd = Date.now(); change(); render(); },
+  kidLang() { const k = S.kids[view.kid]; k.lang = k.lang === "ar" ? "fr" : "ar"; k.langSet = 1; k.upd = Date.now(); change(); render(); },
+  pickLang(el, l) { const k = S.kids[view.kid]; k.lang = l; k.langSet = 1; k.upd = Date.now(); change(); render(); },
   home0() { go({ name: "home", live: true }); },
   setup() { go({ name: "setup" }); },
   joinScreen() { go({ name: "join" }); },
