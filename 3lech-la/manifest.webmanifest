@@ -1,0 +1,14 @@
+{
+ "name": "3lech la · English",
+ "short_name": "3lech la",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FFF8EC",
+ "theme_color": "#0E8F9C",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+ ]
+}

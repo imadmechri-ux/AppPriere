@@ -1,0 +1,7 @@
+{
+  "name": "alech-la-sync",
+  "private": true,
+  "description": "Synchronisation familiale de l'appli 3lech la (gratuit sur Cloudflare Workers)",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}
