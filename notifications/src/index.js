@@ -64,7 +64,7 @@ const concat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.len
 // Sécurité : seule l'appli Rahim (GitHub Pages) peut utiliser le service depuis un navigateur.
 const APP_ORIGIN = "https://imadmechri-ux.github.io";
 const cors = { "access-control-allow-origin": APP_ORIGIN, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type", vary: "origin" };
-const MAX_SUBS = 100, MAX_BODY = 200000;
+const MAX_SUBS = 100, MAX_BODY = 200000, MAX_BACKUP = 1500000;
 // Services d'envoi de notifications reconnus (Apple, Google, Mozilla, Microsoft) : on n'envoie rien ailleurs.
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const TYPES = new Set(["off", "notif", "bip", "court", "adhan", "kahf", "dua", "pre"]);
@@ -167,10 +167,30 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
     if (url.pathname === "/") return json({ service: "rahim-adhan", ok: true, v: 2 });
-    const sensitive = /^\/(sub|unsub|explain)(\/|$)/.test(url.pathname);
+    const sensitive = /^\/(sub|unsub|explain|bk)(\/|$)/.test(url.pathname);
     if (sensitive && !fromApp(req)) return json({ error: "origine" }, 403);
     if (sensitive && (await tooMany(env, req, url.pathname.split("/")[1]))) return json({ error: "trop de demandes" }, 429);
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
+    // Sauvegarde automatique : contenu chiffré sur le téléphone (le service ne peut pas le lire). Dernière copie + une par jour gardée 8 jours.
+    const mb = url.pathname.match(/^\/bk\/([a-f0-9]{64})$/);
+    if (mb) {
+      const k = "bk:" + mb[1];
+      if (req.method === "GET") {
+        const v = await env.RAHIM.get(k, "arrayBuffer");
+        return v ? new Response(v, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store", ...cors } }) : json({ error: "absent" }, 404);
+      }
+      if (req.method === "POST") {
+        const len = +(req.headers.get("content-length") || 0);
+        if (len > MAX_BACKUP) return json({ error: "trop gros" }, 413);
+        const body = await req.arrayBuffer();
+        if (body.byteLength < 29 || body.byteLength > MAX_BACKUP) return json({ error: "taille" }, 400);
+        const day = new Date().toISOString().slice(0, 10);
+        await env.RAHIM.put(k, body);
+        await env.RAHIM.put(k + ":" + day, body, { expirationTtl: 8 * 86400 });
+        return json({ ok: true });
+      }
+      return json({ error: "méthode" }, 405);
+    }
     const me = url.pathname.match(/^\/explain\/(\d{1,3})\/(\d{1,3})$/);
     if (me) {
       const n = +me[1], v = +me[2];

@@ -130,6 +130,7 @@ body.qbar-on #verses{padding-bottom:110px}
 .qrurl{text-align:center;color:var(--muted);font-size:14px;margin-bottom:14px}
 .howto{margin-top:12px}.howto summary{font-weight:600;cursor:pointer}.howto p{margin:8px 0 0;line-height:1.55}
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:99;animation:tfade 1.8s ease forwards}@keyframes tfade{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
+.bkcode{background:var(--accent-soft);border-radius:14px;padding:12px;text-align:center}.bkcode b{display:block;font-size:26px;letter-spacing:.08em;margin-top:4px;color:var(--ink)}
 .bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;padding:0;color:var(--muted)}
 .bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bell.on{color:var(--accent)}
@@ -522,6 +523,10 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       <div id="dz-set" class="stack"></div>
       <div class="note">Les prières sont annoncées par les notifications de Rahim (Plus › Réglages › Adhan). Ce bouton ajoute seulement à votre calendrier un rappel quotidien des invocations du soir, à 23 h.</div>
       <button class="btn" id="ics">Ajouter le rappel du soir au calendrier</button>
+    </div>
+    <div class="card stack" id="bk-card">
+      <h2 style="font-size:18px">Sauvegarde automatique</h2>
+      <div id="bk-body" class="stack"></div>
     </div>
     <div class="card stack">
       <h2 style="font-size:18px">Mes données</h2>
@@ -1951,6 +1956,51 @@ async function copyApp(){const t=APP_MSG+"\n\n"+APP_URL;try{await navigator.clip
 function toastMsg(m){const t=el("div","toast",m);document.body.append(t);setTimeout(()=>t.remove(),1800)}
 $("share-app").addEventListener("click",e=>{e.preventDefault();shareSheet()});
 
+
+/* ---------- Sauvegarde automatique quotidienne (chiffrée sur le téléphone, gardée sur le service rahim-adhan) ----------
+   Un code personnel (12 caractères) sert de clé : le service ne reçoit qu'un contenu chiffré et ne peut pas le lire. */
+const BK_KEY="rahim-bk",BK_ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const bkGet=()=>{try{return JSON.parse(localStorage.getItem(BK_KEY))||null}catch(e){return null}},bkSet=o=>{try{o?localStorage.setItem(BK_KEY,JSON.stringify(o)):localStorage.removeItem(BK_KEY)}catch(e){}};
+const bkFmt=c=>c.replace(/(.{4})(?=.)/g,"$1-"),bkNorm=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function bkNew(){const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>BK_ABC[x%BK_ABC.length]).join("")}
+async function bkKeys(code){const enc=new TextEncoder(),h=await crypto.subtle.digest("SHA-256",enc.encode("rahim-bk-id:"+code));
+  const id=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,"0")).join("");
+  const base=await crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("rahim-backup-v1"),iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);return{id,key}}
+async function bkUp(force){const b=bkGet();if(!b||!b.code||!PUSH_URL)return;const day=keyOf(today());if(!force&&b.day===day)return;
+  try{const{id,key}=await bkKeys(b.code),iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=new TextEncoder().encode(JSON.stringify(Object.assign({exported:new Date().toISOString()},S)));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,data)),body=new Uint8Array(12+ct.length);body.set(iv);body.set(ct,12);
+    const r=await fetch(PUSH_URL+"/bk/"+id,{method:"POST",headers:{"content-type":"application/octet-stream"},body});if(!r.ok)throw 0;
+    b.day=day;b.at=Date.now();b.err=0;bkSet(b)}catch(e){b.err=Date.now();bkSet(b)}
+  if(curView()==="donnees")bkRender()}
+async function bkRestore(code){code=bkNorm(code);if(code.length!==12)throw new Error("code");
+  const{id,key}=await bkKeys(code),r=await fetch(PUSH_URL+"/bk/"+id);if(r.status===404)throw new Error("absent");if(!r.ok)throw new Error("net");
+  const buf=new Uint8Array(await r.arrayBuffer()),pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+  const d=JSON.parse(new TextDecoder().decode(pt));if(!d||!d.log)throw new Error("vide");delete d.exported;return{code,d}}
+function bkRender(){const B=$("bk-body");if(!B)return;B.textContent="";const b=bkGet();
+  if(!b){B.append(el("div","note","Chaque jour, à l'ouverture de Rahim, une copie de vos données (prières cochées, réglages, compteurs, histoires…) est envoyée de façon chiffrée. Si vous changez ou perdez votre téléphone, votre code personnel suffit pour tout retrouver."));
+    const on=el("button","btn","Activer la sauvegarde automatique");on.onclick=async()=>{bkSet({code:bkNew()});bkRender();await bkUp(true)};B.append(on)}
+  else{const st=b.at?"Dernière sauvegarde : "+new Date(b.at).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"Première sauvegarde en cours…";
+    const s1=el("div",null);s1.append(el("b",null,"✓ Activée · "),document.createTextNode(st));B.append(s1);
+    if(b.err&&(!b.at||b.err>b.at))B.append(el("div","note","La dernière tentative a échoué (pas de connexion ?). Rahim réessaiera à la prochaine ouverture."));
+    const box=el("div","bkcode");box.append(el("span","note","Votre code personnel"),el("b","num",bkFmt(b.code)));B.append(box);
+    const row=el("div","btns"),cp=el("button","btn ghost","Copier le code"),now=el("button","btn ghost","Sauvegarder maintenant");
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(bkFmt(b.code));toastMsg("Code copié : gardez-le dans vos Notes")}catch(e){prompt("Votre code :",bkFmt(b.code))}};
+    now.onclick=async()=>{now.disabled=true;await bkUp(true);toastMsg(bkGet().err?"Échec : vérifiez la connexion":"Sauvegarde faite")};row.append(cp,now);B.append(row);
+    B.append(el("div","note","Notez ce code (dans Notes, ou envoyez-le-vous par message) : sans lui, personne ne peut relire ni restaurer vos données. La sauvegarde se fait une fois par jour quand vous ouvrez Rahim."));
+    const off=el("button","btn ghost","Désactiver");off.onclick=()=>{if(confirm("Désactiver la sauvegarde automatique ? Votre dernière copie reste récupérable avec le code pendant quelques jours."))bkSet(null),bkRender()};B.append(off)}
+  const rs=el("details","card howto");rs.innerHTML="<summary>Restaurer sur ce téléphone avec un code</summary>";
+  const inp=el("input");inp.placeholder="XXXX-XXXX-XXXX";inp.autocapitalize="characters";inp.style.cssText="width:100%;margin-top:10px;font-size:18px;letter-spacing:.08em";
+  const go=el("button","btn","Restaurer");go.style.cssText="width:100%;margin-top:8px";const m=el("div","note");
+  go.onclick=async()=>{m.textContent="Récupération…";try{const{code,d}=await bkRestore(inp.value);
+      if(!confirm("Remplacer les données de ce téléphone par la sauvegarde du "+(d.exported?new Date(d.exported).toLocaleDateString("fr-FR"):"dernier jour")+" ?")){m.textContent="";return}
+      S=merge(d);save();bkSet({code,day:keyOf(today()),at:Date.now()});applyTheme();m.textContent="Données restaurées ✓";setTimeout(()=>location.reload(),900)}
+    catch(e){m.textContent=e.message==="code"?"Le code doit contenir 12 caractères.":e.message==="absent"?"Aucune sauvegarde trouvée pour ce code.":e.name==="OperationError"?"Code incorrect.":"Impossible pour le moment : vérifiez la connexion."}};
+  rs.append(inp,go,m);B.append(rs)}
+bkRender();setTimeout(()=>bkUp(false),4000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)bkUp(false)});
+
 adhSettings();
 
 /* ---------- routing ---------- */
@@ -1959,7 +2009,7 @@ function route(){try{hSpeak(0)}catch(e){}try{lrnStop();if(act)act.stop();ma.paus
   VIEWS.forEach(v=>$("v-"+v).classList.toggle("on",v===h));
   const tab=UNDER_PLUS.includes(h)?"plus":h;document.querySelectorAll("#nav a").forEach(a=>{const on=a.getAttribute("href")==="#"+tab;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(h==="prieres"){sel=today();renderPrayers()}else{sel=today();renderHead()}
-  if(h==="qibla")renderQibla();if(h==="coran"&&$("q-read").hidden)renderList();if(h==="coran")fillTafsir();if(h==="duas")renderDuas();if(h==="savoir")renderSavoir();if(h==="stats")renderStats();if(h==="histoires"){hSel=null;renderHist()}if(h==="tasbih")renderTasbih();if(h==="calendrier")renderCal();if(h==="donnees"){renderData();applyTheme()}
+  if(h==="qibla")renderQibla();if(h==="coran"&&$("q-read").hidden)renderList();if(h==="coran")fillTafsir();if(h==="duas")renderDuas();if(h==="savoir")renderSavoir();if(h==="stats")renderStats();if(h==="donnees")bkRender();if(h==="histoires"){hSel=null;renderHist()}if(h==="tasbih")renderTasbih();if(h==="calendrier")renderCal();if(h==="donnees"){renderData();applyTheme()}
   $("main").scrollTop=0;updBack()}
 
 /* ---------- Calendrier hégirien ---------- */
