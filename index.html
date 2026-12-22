@@ -1075,7 +1075,7 @@ let planPer=3;
 function renderPlan(){const P=$("plan");P.textContent="";const pl=S.learn.plan,k=keyOf(today()),due=dueBySurah(),ds=Object.keys(due).map(Number),dueN=ds.reduce((a,s)=>a+due[s].length,0);
   P.append(el("div","label","Parcours du jour"));const hc=$("hz-card-t"),hz=S.hifz;if(hc&&hz&&hz.s)hc.textContent="Reprendre "+SURAHS[hz.s-1][0]+", verset "+hz.v;
   if(!pl){P.append(el("b",null,"Choisissez la sourate à apprendre"));const f=el("div","field"),sel=el("select");sel.id="plan-s";sel.setAttribute("aria-label","Sourate à apprendre");
-    SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+" versets)");o.value=i+1;if(i===66)o.selected=true;sel.append(o)});f.append(sel);
+    SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+" versets)");o.value=i+1;sel.append(o)});sel.value=typeof hzLast==="function"?hzLast().s:S.quran.s||67;f.append(sel);
     const r=el("div","rbar");r.append(el("span","label","Versets par jour"));[1,3,5,10].forEach(n=>{const b=el("button","chip",String(n));b.setAttribute("aria-pressed",n===planPer?"true":"false");b.onclick=()=>{planPer=n;const v=sel.value;renderPlan();$("plan-s").value=v};r.append(b)});
     const go=el("button","btn","Commencer le parcours");go.onclick=()=>{S.learn.plan={s:+$("plan-s").value,per:planPer};save();renderPlan()};P.append(f,r,go)}
   else{const N=SURAHS[pl.s-1][3],un=[];let learned=0,newToday=0;for(let v=1;v<=N;v++){const e=S.learn.v[pl.s+":"+v];if(e){learned++;if(e.first===k)newToday++}else un.push(v)}

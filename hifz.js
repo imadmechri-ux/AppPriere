@@ -111,9 +111,12 @@ function hzPaint(){if(!hlOK)return;for(const g in TJC)CSS.highlights.delete("tj-
       const r=new Range(),n=W[i].firstChild;r.setStart(n,a-pos[i][0]);r.setEnd(n,Math.min(b,pos[i][1])-pos[i][0]);(R[g]=R[g]||[]).push(r)})});
   for(const g in R)CSS.highlights.set("tj-"+g,new Highlight(...R[g]))}
 
+/* Panneau neuf à chaque ouverture : sur iPhone, un panneau déjà défilé puis rempli d'un contenu plus court restait vide à l'écran */
+function hzSheet(){const o=$("sheet"),n=o.cloneNode(false);n.removeAttribute("style");o.replaceWith(n);
+  const nudge=()=>{if(!n.isConnected||$("sheet-bg").hidden)return;n.scrollTop=0;n.style.transform="translateZ(0)";void n.offsetHeight;setTimeout(()=>{n.style.transform=""},60)};setTimeout(nudge,30);setTimeout(nudge,350);return n}
 /* ---------- séance ---------- */
 async function hzOpen(){const h=hzS();if(!h.s)return;if(h.v<h.a||h.v>h.b){h.v=h.a;h.k=0}
-  HZ.open=true;HZ.loaded="";document.body.classList.add("hz-on");$("hz-home").hidden=true;$("hz-ses").hidden=false;$("hzp").hidden=false;hzCurSave();
+  HZ.open=true;hzPick=null;HZ.loaded="";document.body.classList.add("hz-on");$("hz-home").hidden=true;$("hz-ses").hidden=false;$("hzp").hidden=false;hzCurSave();
   $("hz-t").textContent=h.s+". "+SURAHS[h.s-1][0];$("hz-ar").textContent=SURAHS[h.s-1][2];$("main").scrollTop=0;hzHead();
   const V=$("hz-v");V.textContent="";V.append(el("div","note","Chargement du texte…"));hzMsg("");hzBar();updBack();
   try{await loadSurah(h.s)}catch(e){V.textContent="";V.append(el("div","card note","Le texte du Coran n'est pas encore sur ce téléphone. Ouvrez cette page une fois avec du réseau : il sera ensuite gardé pour toujours."));return}
@@ -154,7 +157,7 @@ const hzRedraw=()=>{save();hzVerses();HZ.k=-1;hzFocus();hzBar()};
 $("hzp-iso").onclick=()=>{const h=hzS();h.iso=h.iso?0:1;hzRedraw()};
 $("hzp-mask").onclick=()=>{const h=hzS(),m=["none","half","first","all"];h.mask=m[(m.indexOf(h.mask)+1)%4];hzRedraw();toastMsg({none:"Texte visible",half:"1 mot sur 2 caché",first:"Seul le 1er mot reste",all:"Tout est caché : touchez un mot"}[h.mask])};
 $("hzp-set").onclick=()=>hzSettings();
-function hzSettings(){const h=hzS(),sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));const t=el("h2",null,"Réglages de la séance");t.style.fontSize="21px";const B=el("div","stack");B.style.marginTop="10px";sh.append(t,B);
+function hzSettings(){const h=hzS(),sh=hzSheet(),bg=$("sheet-bg");sh.append(el("div","grab"));const t=el("h2",null,"Réglages de la séance");t.style.fontSize="21px";const B=el("div","stack");B.style.marginTop="10px";sh.append(t,B);
   const chips=(label,opts,key,after)=>{const r=el("div","hzr");r.append(el("div","label",label));const c=el("div","rbar");opts.forEach(([n,v])=>{const b=el("button","chip",n);b.setAttribute("aria-pressed",h[key]===v?"true":"false");
       b.onclick=()=>{h[key]=v;save();c.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));if(after)after(v);hzBar()};c.append(b)});r.append(c);B.append(r);return r};
   const f=el("div","field"),lb=el("label",null,"Récitateur"),se=hzRecSel();lb.htmlFor=se.id;f.append(lb,se);B.append(f);
@@ -181,7 +184,7 @@ function hzRecSel(after){const h=hzS(),se=el("select");se.id="hz-rec-"+(++hzRecS
 hzRecSel.n=0;
 /* préparer l'écoute sans réseau */
 function hzOffCard(){const h=hzS(),C=el("div","card stack");C.append(el("div","label","Écoute sans réseau (métro, RER)"));const st=el("div","note","…"),row=el("div","btns");C.append(st,row);
-  const r=h.rec,s=h.s||67,a=h.s?h.a:1,b=h.s?h.b:hzN(67),N=hzN(s);
+  const ls=h.s?h:hzLast(),r=h.rec,s=ls.s,a=ls.a,b=ls.b,N=hzN(s);
   const refresh=async()=>{const o=await hzHave(r,s);let n=0;for(let v=a;v<=b;v++)if(o.has(v))n++;st.textContent=RECS[r][0]+" : "+n+" verset"+(n>1?"s":"")+" sur "+(b-a+1)+" du passage déjà sur le téléphone"+(o.size>n?" ("+o.size+" pour toute la sourate)":"")+"."};
   const go=async(btn,list)=>{if(navigator.onLine===false){st.textContent="Pas de réseau : lancez le téléchargement avant de partir.";return}row.querySelectorAll("button").forEach(x=>x.disabled=true);try{await loadSurah(s)}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     const x=await hzDownload(r,list,(ok,ko,n)=>{st.textContent="Téléchargement… "+ok+" sur "+n+". Laissez Rahim ouvert."});row.querySelectorAll("button").forEach(q=>q.disabled=false);await refresh();if(x.ko)st.textContent+=" "+x.ko+" en échec : réessayez avec une meilleure connexion.";else if(!x.stop)toastMsg("Prêt pour le métro")};
@@ -192,13 +195,19 @@ function hzOffCard(){const h=hzS(),C=el("div","card stack");C.append(el("div","l
   const auto=el("button","chip",h.dl?"✓ Garder automatiquement ce que j'apprends":"Garder automatiquement ce que j'apprends");auto.setAttribute("aria-pressed",h.dl?"true":"false");auto.onclick=()=>{h.dl=h.dl?0:1;save();auto.textContent=(h.dl?"✓ ":"")+"Garder automatiquement ce que j'apprends";auto.setAttribute("aria-pressed",h.dl?"true":"false")};
   const del=el("button","chip","Libérer l'espace");del.onclick=async()=>{if(!confirm("Supprimer du téléphone les récitations de "+RECS[r][0]+" ? Vos progrès sont conservés."))return;try{const db=await idb(),tx=db.transaction("a","readwrite"),so=tx.objectStore("a"),q=so.getAllKeys(),pre=r==="alafasy"?"ea":"r:"+r+":";q.onsuccess=()=>q.result.forEach(k=>{if(typeof k==="string"&&k.startsWith(pre))so.delete(k)});tx.oncomplete=()=>{refresh();toastMsg("Espace libéré")}}catch(e){}};
   const r2=el("div","rbar");r2.append(auto,del);C.append(r2);refresh();return C}
-function hzDone(){const h=hzS(),sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));const t=el("h2",null,"Passage terminé");t.style.fontSize="22px";sh.append(t,el("p","note",hzT(h)+". Comment le connaissez-vous ?"));
+function hzDone(){const h=hzS(),sh=hzSheet(),bg=$("sheet-bg");sh.append(el("div","grab"));const t=el("h2",null,"Passage terminé");t.style.fontSize="22px";sh.append(t,el("p","note",hzT(h)+". Comment le connaissez-vous ?"));
   const row=el("div","btns");[["Su",2],["Hésitant",1],["À revoir",0]].forEach(([n,r])=>{const b=el("button","btn ghost",n);b.onclick=()=>{for(let v=h.a;v<=h.b;v++)rate(h.s,v,r);HZ.dirty=true;adhClose();hzVerses();toastMsg("Prochaine révision "+dueTxt(S.learn.v[h.s+":"+h.a]))};row.append(b)});sh.append(row);
   const ag=el("button","btn","Recommencer le passage");ag.style.cssText="width:100%;margin-top:10px";ag.onclick=()=>{adhClose();hzPlay(h.a)};sh.append(ag);
   const N=hzN(h.s);if(h.b<N){const len=h.b-h.a,na=h.b+1,nb=Math.min(N,na+len),nx=el("button","btn ghost",na===nb?"Continuer avec le verset "+na:"Continuer avec les versets "+na+" à "+nb);nx.style.cssText="width:100%;margin-top:8px";nx.onclick=()=>{adhClose();hzStart(h.s,na,nb)};sh.append(nx)}
   const ok=el("button","btn ghost","Fermer");ok.style.cssText="width:100%;margin-top:8px";ok.onclick=adhClose;sh.append(ok);bg.hidden=false;hzBackup()}
 
 /* ---------- accueil du module ---------- */
+/* passage proposé par défaut : la dernière sourate révisée (séance Iqra, ou versets notés dans « Réciter » si c'est plus récent) */
+function hzLast(){const h=hzS();let day="";for(const k in S.learn.v){const d=S.learn.v[k].d||"";if(d>day)day=d}
+  const hd=h.s&&h.at?keyOf(new Date(h.at)):"";if(h.s&&(!day||hd>=day))return{s:h.s,a:h.a,b:h.b};
+  if(day){const by={};for(const k in S.learn.v)if(S.learn.v[k].d===day){const p=k.split(":");(by[p[0]]=by[p[0]]||[]).push(+p[1])}
+    const s=by[h.s]?h.s:S.learn.plan&&by[S.learn.plan.s]?S.learn.plan.s:+Object.keys(by).pop();return{s,a:Math.min(...by[s]),b:Math.max(...by[s])}}
+  const s=S.quran.s||67;return{s,a:1,b:Math.min(5,hzN(s))}}
 function hzStart(s,a,b,at){const h=hzS();if(h.s&&(h.s!==s||h.a!==a||h.b!==b)){h.past=[{s:h.s,a:h.a,b:h.b,v:h.v,k:h.k,lp:h.lp}].concat(h.past.filter(p=>!(p.s===h.s&&p.a===h.a&&p.b===h.b)&&!(p.s===s&&p.a===a&&p.b===b))).slice(0,4)}
   const same=h.s===s&&h.a===a&&h.b===b;h.s=s;h.a=a;h.b=b;if(at){h.v=at.v;h.k=at.k||0;h.lp=at.lp||0}else if(!same){h.v=a;h.k=0;h.lp=0}save();hzStop();hzOpen()}
 function hzClose(){hzStop();hzDlTok++;HZ.open=false;document.body.classList.remove("hz-on");$("hzp").hidden=true;$("hz-ses").hidden=true;$("hz-home").hidden=false;hzPaint();hzBackup();renderHifz()}
@@ -211,7 +220,7 @@ function renderHifz(){const B=$("hz-home");if(!B||HZ.open)return;B.textContent="
   if(h.s){const b=resume(h,true);b.onclick=()=>{hzOpen();hzPlay(h.v||h.a)};B.append(b)}
   const due=dueBySurah(),ds=Object.keys(due).map(Number);if(ds.length){const n=ds.reduce((a,s)=>a+due[s].length,0),s=ds[0],l=due[s];let e=0;while(e<l.length-1&&l[e+1]===l[e]+1)e++;const b=el("button","btn ghost","À réviser : "+n+" verset"+(n>1?"s":"")+" · commencer par "+SURAHS[s-1][0]+" "+(e?l[0]+" à "+l[e]:l[0]));b.onclick=()=>hzStart(s,l[0],l[e]);B.append(b)}
   // choix du passage
-  if(!hzPick)hzPick=h.s?{s:h.s,a:h.a,b:h.b}:{s:67,a:1,b:5};const P=hzPick,C=el("div","card stack");C.append(el("div","label","Choisir un passage"));
+  if(!hzPick)hzPick=hzLast();const P=hzPick,C=el("div","card stack");C.append(el("div","label","Choisir un passage"));
   const f1=el("div","field"),l1=el("label",null,"Sourate"),s1=el("select");s1.id="hz-s";l1.htmlFor="hz-s";SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+")");o.value=i+1;s1.append(o)});s1.value=P.s;f1.append(l1,s1);
   const two=el("div","hz2"),mkv=(lab,id,key)=>{const f=el("div","field"),l=el("label",null,lab),s=el("select");s.id=id;l.htmlFor=id;f.append(l,s);two.append(f);s.onchange=()=>{P[key]=+s.value;if(P.a>P.b){if(key==="a")P.b=P.a;else P.a=P.b}fill()};return s};
   const sa=mkv("Du verset","hz-a","a"),sb=mkv("Au verset","hz-b","b");const go=el("button","btn","");
@@ -253,7 +262,7 @@ function hzBkCard(){const C=el("div","card stack"),b=bkGet(),l=snaps();C.append(
   return C}
 /* ---------- partage ---------- */
 function hzShare(p){const u=APP_URL+"?p="+p.s+"-"+p.a+"-"+p.b+"&r="+(p.rec||hzS().rec)+"#apprendre",msg="Assalamou alaykoum ! Je te propose d'apprendre "+hzT(p)+", avec "+RECS[p.rec||hzS().rec][0]+". Texte arabe avec tajwid en couleur, phonétique, français et répétitions. Gratuit, sans compte.";
-  const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));const t=el("h2",null,"Partager");t.style.fontSize="22px";sh.append(t);
+  const sh=hzSheet(),bg=$("sheet-bg");sh.append(el("div","grab"));const t=el("h2",null,"Partager");t.style.fontSize="22px";sh.append(t);
   const mk=(n,c,f)=>{const b=el("button",c,n);b.style.cssText="width:100%;margin-top:10px";b.onclick=f;sh.append(b)};
   const copy=async()=>{try{await navigator.clipboard.writeText(msg+"\n\n"+u);toastMsg("Lien copié")}catch(e){prompt("Copiez ce lien :",u)}};
   sh.append(el("p","note","Le lien ouvre directement "+hzT(p)+" chez votre proche. Vos statistiques ne sont jamais partagées."));
