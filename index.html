@@ -311,6 +311,37 @@ body.qbar-on #verses{padding-bottom:110px}
 textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Apprentissage */
+.hzcard{display:flex;align-items:center;gap:14px;background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:16px;text-decoration:none}
+.hzcard>span:nth-of-type(1){flex:1;min-width:0}.hzcard b{display:block;font-family:var(--f-display);font-size:20px}.hzcard span span{font-size:14px;opacity:.9}
+.hzcard svg{width:30px;height:30px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hz2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#hz-home[hidden],#hz-ses[hidden],#hzp[hidden]{display:none}
+#hz-home .resume>span:first-child>*{display:block}
+#hz-v .verse{padding:14px 10px;border-radius:14px;box-shadow:none}
+#hz-v .verse.cur{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+#hz-v .vh{gap:10px}#hz-v .vh .note{font-size:13px}
+#hz-v .a{font-size:calc(28px * var(--qa,1));line-height:2.05}
+#hz-v .p{color:var(--ink)}#hz-v .f{color:var(--muted)}
+#hz-v .w.on{background:color-mix(in srgb,var(--gold) 38%,var(--surface));color:var(--ink);box-shadow:0 0 0 2px var(--gold)}
+#hz-v .w.m.on{color:transparent}
+#hz-v .pw{border-radius:5px;padding:0 1px}#hz-v .pw.on{background:var(--gold);color:var(--surface)}
+#hz-v .hzm{display:none}#hz-v .verse.cur .hzm{display:flex}
+#hz-ses.iso #hz-v{display:flex;flex-direction:column;justify-content:center;min-height:42vh}
+#hz-ses.iso .a{text-align:center;font-size:calc(34px * var(--qa,1))}#hz-ses.iso .p,#hz-ses.iso .f{text-align:center;max-width:none}#hz-ses.iso .hzm{justify-content:center}
+#hzp{background:var(--surface);border-top:1px solid var(--line);padding:0 14px 6px}
+#hzp>div{max-width:532px;margin:0 auto}
+.hzp-l{height:3px;background:var(--line)}.hzp-l i{display:block;height:100%;width:0;background:var(--gold)}
+#hzp .qt{text-align:center;font-size:13px;color:var(--muted);padding:7px 0 3px;font-variant-numeric:tabular-nums}
+#hzp .qb{display:flex;align-items:center;justify-content:space-between}
+#hzp .qb button{width:52px;height:52px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0}
+#hzp .qb button:disabled{opacity:.3}
+#hzp .qb .tx{width:62px;font-weight:700;font-size:16px;border-radius:14px;background:var(--accent-soft);color:var(--accent);height:44px}
+#hzp svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hzp .qb .qmain{width:62px;height:62px;background:var(--accent);color:var(--accent-ink)}#hzp .qmain svg{fill:currentColor;stroke:none;width:28px;height:28px}
+.hzp-c{display:flex;gap:8px;padding-top:6px}.hzp-c .chip{flex:1;padding:9px 6px}
+body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.hzr input[type=range]{accent-color:var(--accent)}.hzr{display:flex;flex-direction:column;gap:6px}.hzleg{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px}.hzleg i{width:16px;height:16px;border-radius:5px;flex:none}
 </style>
 </head>
 <body>
@@ -373,6 +404,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
     <div id="q-list" class="stack">
       <div class="kahf" hidden></div>
       <button class="resume" id="resume" hidden><span><span class="label">Reprendre la lecture</span><b id="resume-t"></b></span><span aria-hidden="true">→</span></button>
+      <a class="hzcard" href="#apprendre" id="hz-card"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg><span><b>Iqra</b><span id="hz-card-t">Apprendre le Coran, avec ou sans réseau</span></span><span aria-hidden="true">→</span></a>
       <div class="card stack" id="plan"></div>
       <input class="search" id="q-search" type="search" placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate">
       <div class="card slist" id="slist"></div>
@@ -398,6 +430,15 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       </div>
       <div id="verses"></div>
       <div class="btns"><button class="btn ghost" id="prev-s">← Précédente</button><button class="btn ghost" id="next-s">Suivante →</button></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-apprendre">
+    <div id="hz-home" class="stack"></div>
+    <div id="hz-ses" class="stack" hidden>
+      <div class="rhead"><div><h2 id="hz-t"></h2><div class="note" id="hz-sub"></div><div class="note" id="hz-off"></div></div><div class="ar" id="hz-ar"></div></div>
+      <div class="card note" id="hz-msg" role="status" hidden></div>
+      <div id="hz-v"></div>
     </div>
   </section>
 
@@ -543,7 +584,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       <div id="msg" role="status"></div>
       <button class="btn warn" id="wipe">Effacer toutes mes données</button>
     </div>
-    <div class="note">Récitation : Mishary Rashid al-Afasy (mp3quran.net, quran.com, archive.org). Invocations du matin et du soir : texte et audio du recueil Hisn al-Muslim (projet Adhkar-json, lecture de Hamad al-Duraihim). Hadiths : projet libre hadith-api (fawazahmed0). Tafsir : Al-Mukhtasar en français, Ibn Kathir (anglais, abrégé), As-Sa'di et Ibn Kathir (arabe), via quran.com et le projet tafsir_api ; notes des traductions de Rachid Maach et du Centre International Nûr (QuranEnc.com). Adhan : enregistrements de Mishary al-Afasy, Nasser al-Qatami, La Mecque et Malek Chebae (Fajr), recueil libre Athan-MP3 (abodehq). Minutage mot à mot : projet quran-align (CC BY 4.0), audio everyayah.com. Texte du Coran : jeu de données libre quran-json (arabe othmani, phonétique Tanzil, traduction française de M. Hamidullah), gardé sur l'appareil une fois chargé.</div>
+    <div class="note">Récitation : Mishary Rashid al-Afasy (mp3quran.net, quran.com, archive.org). Invocations du matin et du soir : texte et audio du recueil Hisn al-Muslim (projet Adhkar-json, lecture de Hamad al-Duraihim). Hadiths : projet libre hadith-api (fawazahmed0). Tafsir : Al-Mukhtasar en français, Ibn Kathir (anglais, abrégé), As-Sa'di et Ibn Kathir (arabe), via quran.com et le projet tafsir_api ; notes des traductions de Rachid Maach et du Centre International Nûr (QuranEnc.com). Adhan : enregistrements de Mishary al-Afasy, Nasser al-Qatami, La Mecque et Malek Chebae (Fajr), recueil libre Athan-MP3 (abodehq). Minutage mot à mot : projet quran-align (CC BY 4.0), audio everyayah.com (al-Husary, al-Minshawi, Abdul Basit et autres récitateurs du module Iqra). Texte du Coran : jeu de données libre quran-json (arabe othmani, phonétique Tanzil, traduction française de M. Hamidullah), gardé sur l'appareil une fois chargé.</div>
   </section>
   <!-- STATISTIQUES -->
   <section class="view" id="v-stats"><div id="st-body" class="stack"></div></section>
@@ -572,6 +613,9 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
 <button type="button" id="qb-ns" aria-label="Sourate suivante"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button></div></div>
 <div id="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="adh-bar" hidden role="alert"><div class="tx"><b id="adh-t"></b><span id="adh-s"></span></div><button type="button" id="adh-x">OK</button></div>
+<div id="hzp" hidden role="group" aria-label="Lecteur de la séance"><div class="hzp-l"><i id="hzp-i"></i></div><div class="qt" id="hzp-t"></div>
+<div class="qb"><button type="button" class="tx" id="hzp-rate" aria-label="Vitesse"></button><button type="button" id="hzp-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="qmain" id="hzp-play" aria-label="Écouter"></button><button type="button" id="hzp-nv" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="tx" id="hzp-rep" aria-label="Nombre de répétitions"></button></div>
+<div class="hzp-c"><button type="button" class="chip" id="hzp-iso">Verset isolé</button><button type="button" class="chip" id="hzp-mask">Cacher</button><button type="button" class="chip" id="hzp-set">Réglages</button></div></div>
 <div id="bbar" hidden><button type="button" id="bbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="bbtn-t">Retour</span></button></div>
 <nav id="nav">
   <a href="#prieres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prières</a>
@@ -594,7 +638,7 @@ const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
 const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},autoLoc:1,method:"MF",asr:1,hadj:0,log:{},
-  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",hist:{},hsz:1,kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
+  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},hifz:{},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",hist:{},hsz:1,kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
 function merge(d){const b=DEF();if(!d||typeof d!=="object")return b;
@@ -1029,7 +1073,7 @@ function dueBySurah(){const k=keyOf(today()),o={};for(const id in S.learn.v){con
 function openLearn(s,mode,filter){rMode=mode;rFilter=filter&&filter.length?filter:null;openSurah(s,0)}
 let planPer=3;
 function renderPlan(){const P=$("plan");P.textContent="";const pl=S.learn.plan,k=keyOf(today()),due=dueBySurah(),ds=Object.keys(due).map(Number),dueN=ds.reduce((a,s)=>a+due[s].length,0);
-  P.append(el("div","label","Apprendre"));
+  P.append(el("div","label","Parcours du jour"));const hc=$("hz-card-t"),hz=S.hifz;if(hc&&hz&&hz.s)hc.textContent="Reprendre "+SURAHS[hz.s-1][0]+", verset "+hz.v;
   if(!pl){P.append(el("b",null,"Choisissez la sourate à apprendre"));const f=el("div","field"),sel=el("select");sel.id="plan-s";sel.setAttribute("aria-label","Sourate à apprendre");
     SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+" versets)");o.value=i+1;if(i===66)o.selected=true;sel.append(o)});f.append(sel);
     const r=el("div","rbar");r.append(el("span","label","Versets par jour"));[1,3,5,10].forEach(n=>{const b=el("button","chip",String(n));b.setAttribute("aria-pressed",n===planPer?"true":"false");b.onclick=()=>{planPer=n;const v=sel.value;renderPlan();$("plan-s").value=v};r.append(b)});
@@ -1922,6 +1966,7 @@ function renderStats(){const B=$("st-body");B.textContent="";
   const kp=el("div","stgrid");const tile=(v,l,sub)=>{const d=el("div","sttile");d.append(el("b",null,v),el("span",null,l));if(sub)d.append(el("small",null,sub));kp.append(d)};
   tile(pct+" %","Prières cochées",done+" sur "+days.length*5);tile(String(streak),"Jours d'affilée à 5/5",streak?"série en cours":"");
   tile(String(sum("t")),"Tasbih",S.tasbih.total+" depuis le début");tile(String(sum("q")),"Versets écoutés");
+  if(sum("l"))tile(String(sum("l")),"Récitations d'apprentissage",Math.round(sum("ls")/60)+" min d'écoute");
   tile(String(sum("d")),"Invocations terminées");tile(String(sum("h")),"Histoires écoutées ou lues");
   tile(String(sum("f")),"Jours de jeûne");tile(String(sum("k")),"Al-Kahf lue en entier");B.append(kp);
   const c1=el("div","card");c1.append(el("div","label","Prières cochées par jour"));
@@ -1942,7 +1987,7 @@ function renderStats(){const B=$("st-body");B.textContent="";
 
 /* ---------- Partager Rahim : lien (feuille de partage du téléphone), copie, QR code à scanner, mode d'emploi pour l'installer ---------- */
 const APP_URL="https://imadmechri-ux.github.io/AppPriere/",APP_QR='<svg viewBox="0 0 33 33" width="100%" shape-rendering="crispEdges" role="img" aria-label="QR code vers Rahim"><rect width="33" height="33" fill="#fff"/><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM21 7h1v1h-1zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM27 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM30 11h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM2 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM30 13h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM3 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM9 17h1v1h-1zM14 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM29 17h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM10 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM20 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM2 20h1v1h-1zM5 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM4 21h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM14 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM28 21h1v1h-1zM3 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM14 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM15 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM29 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM2 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM12 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM2 27h1v1h-1zM4 27h1v1h-1zM5 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM27 27h1v1h-1zM30 27h1v1h-1zM2 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM11 30h1v1h-1zM12 30h1v1h-1zM13 30h1v1h-1zM15 30h1v1h-1zM17 30h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM25 30h1v1h-1zM26 30h1v1h-1zM29 30h1v1h-1z" fill="#111"/></svg>';
-const APP_MSG="Assalamou alaykoum ! Je te partage Rahim, l'appli que j'utilise pour la prière : horaires et adhan, Coran avec traduction et tafsir, invocations, tasbih, histoires pour les enfants. C'est gratuit, sans publicité et sans compte.\n\nPour l'installer sur iPhone : ouvre le lien dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».";
+const APP_MSG="Assalamou alaykoum ! Je te partage Rahim, l'appli que j'utilise pour la prière : horaires et adhan, Coran avec traduction et tafsir, apprentissage avec répétition et tajwid en couleur, invocations, tasbih, histoires pour les enfants. C'est gratuit, sans publicité et sans compte.\n\nPour l'installer sur iPhone : ouvre le lien dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».";
 function shareSheet(){const sh=$("sheet"),bg=$("sheet-bg");sh.textContent="";sh.append(el("div","grab"));
   const h=el("h2",null,"Partager Rahim");h.style.fontSize="22px";sh.append(h,el("p","note","Envoyez l'appli à vos proches, ou faites-leur scanner ce code avec l'appareil photo de leur téléphone."));
   const q=el("div","qrbox");q.innerHTML=APP_QR;sh.append(q,el("div","qrurl",APP_URL.replace("https://","")));
@@ -2004,10 +2049,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)bkUp(false
 adhSettings();
 
 /* ---------- routing ---------- */
-const VIEWS=["prieres","qibla","coran","duas","savoir","histoires","stats","tasbih","calendrier","donnees","plus"],UNDER_PLUS=["qibla","tasbih","savoir","histoires","stats","calendrier","donnees"];
+const VIEWS=["prieres","qibla","coran","apprendre","duas","savoir","histoires","stats","tasbih","calendrier","donnees","plus"],UNDER_PLUS=["qibla","tasbih","savoir","histoires","stats","calendrier","donnees"];
 function route(){try{hSpeak(0)}catch(e){}try{lrnStop();if(act)act.stop();ma.pause()}catch(e){}let h=location.hash.slice(1);if(!VIEWS.includes(h))h="prieres";
   VIEWS.forEach(v=>$("v-"+v).classList.toggle("on",v===h));
-  const tab=UNDER_PLUS.includes(h)?"plus":h;document.querySelectorAll("#nav a").forEach(a=>{const on=a.getAttribute("href")==="#"+tab;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(typeof hzLeave==="function"){hzLeave();if(h==="apprendre")renderHifz()}
+  const tab=UNDER_PLUS.includes(h)?"plus":h==="apprendre"?"coran":h;document.querySelectorAll("#nav a").forEach(a=>{const on=a.getAttribute("href")==="#"+tab;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(h==="prieres"){sel=today();renderPrayers()}else{sel=today();renderHead()}
   if(h==="qibla")renderQibla();if(h==="coran"&&$("q-read").hidden)renderList();if(h==="coran")fillTafsir();if(h==="duas")renderDuas();if(h==="savoir")renderSavoir();if(h==="stats")renderStats();if(h==="donnees")bkRender();if(h==="histoires"){hSel=null;renderHist()}if(h==="tasbih")renderTasbih();if(h==="calendrier")renderCal();if(h==="donnees"){renderData();applyTheme()}
   $("main").scrollTop=0;updBack()}
@@ -2109,6 +2155,7 @@ function renderCal(){const t=today(),h=hparts(t);renderFasts(t);
 function curView(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"prieres"}
 function backInfo(){const v=curView();
   if(v==="coran"&&!$("q-read").hidden)return{t:"Sourates",f:()=>$("back").click()};
+  if(v==="apprendre")return typeof HZ!=="undefined"&&HZ.open?{t:"Iqra",f:()=>hzClose()}:{t:"Coran",f:()=>location.replace("#coran"),top:1};
   if(v==="duas"&&dCat>=0)return{t:"Catégories",f:()=>$("d-back").click()};
   if(v==="histoires"&&hSel!=null)return{t:"Histoires",f:()=>{hSpeak(0);hSel=null;renderHist()}};
   if(v==="savoir"&&K.view!=="home")return{t:"Retour",f:()=>$("k-back").click()};
@@ -2129,6 +2176,8 @@ window.addEventListener("hashchange",route);route();
 let lastDay=keyOf(today());
 setInterval(()=>{if($("v-prieres").classList.contains("on")){const k=keyOf(today());if(k!==lastDay){lastDay=k;sel=today();renderPrayers()}else tick()}},1000);
 </script>
+<script src="tajwid-regles.js"></script>
+<script src="hifz.js"></script>
 <script>
 /* Offline shell: only where the host allows a service worker. */
 try{if("serviceWorker" in navigator&&location.protocol==="https:"||location.hostname==="127.0.0.1")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){

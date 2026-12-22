@@ -27,3 +27,8 @@ Adhan (onglet Prières, cloche à côté de chaque heure ; Plus › Réglages �
 - Pour chaque prière : aucune notification, notification, bip, adhan court ou adhan complet.
 - Sons dans sons/ (AAC mono 64 kb/s) tirés du recueil Athan-MP3 (github.com/abodehq/Athan-MP3).
 - Le son est joué quand l'appli est ouverte ; appli fermée, les alertes viennent du calendrier (bouton « Mettre mes rappels dans le calendrier »).
+
+Iqra, apprentissage du Coran (onglet Coran) : hifz.js + tajwid-regles.js
+- Écoute répétée, 17 récitateurs (audio everyayah.com, secours mirrors.quranicaudio.com), gardée sur l'appareil pour le hors-ligne.
+- timing/<récitateur>/ : minutage mot à mot du projet quran-align (github.com/cpfair/quran-align, CC BY 4.0), converti au format de l'appli.
+- Couleurs de tajwid : règles calculées depuis l'orthographe othmanienne, contrôlées avec quran-tajweed (github.com/cpfair/quran-tajweed, CC BY 4.0).

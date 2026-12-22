@@ -1,11 +1,17 @@
-const C="carnet-v65",SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","rahim-icon-180.png","fonts/amiri-arabic-400-normal.woff2"];
+const C="carnet-v66",SHELL=["./","index.html","hifz.js","tajwid-regles.js","manifest.webmanifest","icon-192.png","icon-512.png","rahim-icon-180.png","fonts/amiri-arabic-400-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(async k=>{const n=await caches.open(C);for(const x of k.filter(x=>x!==C&&x.startsWith("carnet-"))){try{const o=await caches.open(x);for(const r of await o.keys())if(!await n.match(r))await n.put(r,await o.match(r))}catch(e){}await caches.delete(x)}}).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
   if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){ // fonts: cache first
     e.respondWith(caches.open(C).then(c=>c.match(r).then(h=>h||fetch(r).then(n=>{c.put(r,n.clone());return n}))));return}
   if(u.origin!==location.origin||u.pathname.includes("/data/")||u.pathname.includes("/jeunes/"))return; // Quran text lives in IndexedDB
-  e.respondWith(fetch(r.mode==="navigate"?r.url:r,{cache:"no-cache"}).then(n=>{if(n.ok){const k=n.clone();caches.open(C).then(c=>c.put(r,k))}return n}).catch(()=>caches.match(r,{ignoreSearch:true}).then(h=>h||caches.match("index.html"))))});
+  // réseau d'abord, mais sans jamais bloquer : au-delà de 2,5 s (métro, réseau faible), la copie du téléphone s'affiche
+  const net=fetch(r.mode==="navigate"?r.url:r,{cache:"no-cache"}).then(n=>{if(n.ok&&n.status===200){const k=n.clone();caches.open(C).then(c=>c.put(r,k))}return n});
+  const old=()=>caches.match(r,{ignoreSearch:true}).then(h=>h||(r.mode==="navigate"?caches.match("index.html"):undefined));
+  e.waitUntil(net.catch(()=>{}));
+  e.respondWith(new Promise((ok,no)=>{let done=false;const fin=x=>{if(!done&&x){done=true;ok(x)}};
+    const t=setTimeout(()=>old().then(fin),self.navigator&&self.navigator.onLine===false?0:2500);
+    net.then(n=>{clearTimeout(t);fin(n)}).catch(()=>{clearTimeout(t);old().then(h=>fin(h||Response.error()))})}))});
 /* Notifications de prière (Web Push) */
 self.addEventListener("push",e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={title:"Rahim",body:e.data?e.data.text():""}}
   e.waitUntil(self.registration.showNotification(d.title||"Rahim",{body:d.body||"",tag:d.tag||undefined,icon:"icon-192.png",badge:"icon-192.png",data:d}))});
