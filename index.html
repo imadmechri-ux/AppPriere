@@ -106,6 +106,16 @@ nav a.on svg{background:var(--accent-soft)}
 #qbar .qmain{width:62px;height:62px;background:var(--accent);color:var(--accent-ink)}
 #qbar .qmain svg{fill:currentColor;stroke:none;width:26px;height:26px}
 body.qbar-on #verses{padding-bottom:110px}
+/* Lecture plein écran (Coran) : les bandeaux flottent au-dessus du texte et s'effacent sans le déplacer */
+body.rd header,body.rd #bbar,body.rd nav{position:fixed;left:0;right:0;z-index:30}
+body.rd header{top:0;max-width:none;background:var(--bg);padding-left:max(16px,calc(50vw - 264px));padding-right:max(16px,calc(50vw - 264px))}
+body.rd nav{bottom:0}body.rd #bbar{bottom:var(--nvh,0px)}
+body.rd main{margin-top:env(safe-area-inset-top);padding-top:var(--hdh,70px);padding-bottom:calc(var(--nvh,0px) + var(--bbh,0px) + 20px)}
+body.rd header,body.rd #bbar,body.rd nav,body.rd #qbar{transition:transform .28s ease,opacity .28s ease,visibility 0s}
+body.rd.rd-in header,body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #qbar{visibility:hidden;pointer-events:none;transition:transform .28s ease,opacity .28s ease,visibility 0s .28s}
+body.rd.rd-in header{transform:translateY(-100%)}
+body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #qbar{transform:translateY(300px);opacity:0}
+@media (prefers-reduced-motion:reduce){body.rd header,body.rd #bbar,body.rd nav,body.rd #qbar{transition:none!important}}
 .dua.act{box-shadow:0 0 0 2px var(--accent)}
 .dz-row{display:flex;align-items:center;gap:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
 #v-duas,#v-tasbih{touch-action:manipulation}
@@ -909,7 +919,43 @@ function lrnBtn(){const b=$("l-play");if(b)b.textContent=L.want?"❚❚ Pause":"
     const vis=show&&location.hash==="#coran"&&!$("q-read").hidden&&rMode!=="reciter";$("qbar").hidden=!vis;document.body.classList.toggle("qbar-on",vis);
     if(vis&&SURAHS[cur-1])$("qbar-t").textContent=SURAHS[cur-1][0]+" · verset "+L.v+" sur "+(mem[cur]?mem[cur].length:"");
     q.innerHTML=L.want?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-    q.setAttribute("aria-label",L.want?"Pause":"Reprendre l'écoute")}}
+    q.setAttribute("aria-label",L.want?"Pause":"Reprendre l'écoute")}rdSync()}
+/* Lecture plein écran : pendant l'écoute les bandeaux du bas s'effacent ; un toucher ou un glissement les ramène 4 s.
+   Sans écoute : avancer dans le texte les efface, revenir en arrière ou toucher les ramène. La pause les ramène et les garde. */
+const RD={want:false,t:0,man:false,y:0,acc:0,at:0};
+const rdOn=()=>document.body.classList.contains("rd"),rdHid=()=>document.body.classList.contains("rd-hide");
+function rdBars(show,ms){clearTimeout(RD.t);if(show&&rdHid())RD.at=Date.now();document.body.classList.toggle("rd-hide",!show);RD.acc=0;
+  if(show&&ms)RD.t=setTimeout(()=>{if(!rdOn()||!L.want)return;if(!$("sheet-bg").hidden)rdBars(true,ms);else rdBars(false)},ms)}
+function rdSync(){const on=location.hash==="#coran"&&!$("q-read").hidden&&rMode!=="reciter",was=rdOn();
+  document.body.classList.toggle("rd",on);
+  if($("q-read").hidden){$("qbar").hidden=true;document.body.classList.remove("qbar-on")}
+  if(on!==was){RD.man=false;rdSize();rdBars(true);rdTop()}
+  if(on&&(L.want!==RD.want||!was)){RD.man=false;rdBars(true,L.want?1200:0)}
+  RD.want=L.want}
+function rdSize(){const st=document.body.style,h=$("bbar").offsetHeight;st.setProperty("--nvh",$("nav").offsetHeight+"px");st.setProperty("--bbh",h+"px");
+  if(rdOn()){const H=document.querySelector("header");st.setProperty("--hdh",Math.max(0,H.offsetHeight-$("main").offsetTop)+"px")}}
+function rdTop(){document.body.classList.toggle("rd-in",rdOn()&&$("main").scrollTop>30)}
+if(window.ResizeObserver){const o=new ResizeObserver(rdSize);["bbar","nav"].forEach(i=>o.observe($(i)));o.observe(document.querySelector("header"))}
+{const M=$("main");let y0=0,x0=0;
+  M.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+  const slide=()=>{RD.man=true;if(rdOn()&&L.want)rdBars(true,4000)};
+  M.addEventListener("touchmove",e=>{const t=e.touches[0];if(Math.abs(t.clientY-y0)+Math.abs(t.clientX-x0)>10)slide()},{passive:true});
+  M.addEventListener("wheel",slide,{passive:true});
+  M.addEventListener("scroll",()=>{if(!rdOn())return;rdTop();const y=M.scrollTop,d=y-RD.y;RD.y=y;if(L.want||!RD.man)return;
+    if(y<60||y+M.clientHeight>M.scrollHeight-60){if(rdHid())rdBars(true);return}
+    RD.acc=d*RD.acc<0?d:RD.acc+d;if(RD.acc>30&&!rdHid())rdBars(false);else if(RD.acc<-24&&rdHid())rdBars(true)},{passive:true});
+  // bandeaux cachés : le premier toucher sur le texte les ramène, sans ouvrir le sens du mot
+  M.addEventListener("click",e=>{if(!rdOn()||e.target.closest("button,a,input,select,audio,label"))return;
+    if(rdHid()||Date.now()-RD.at<350){e.stopPropagation();e.preventDefault();rdBars(true,L.want?4000:0)}
+    else if(!e.target.closest(".w")&&e.target.closest(".verse"))rdBars(false)},true);
+  ["qbar","bbar","nav"].forEach(i=>$(i).addEventListener("pointerdown",()=>{if(rdOn()&&L.want)rdBars(true,4000)}));
+  document.addEventListener("keydown",()=>{if(rdOn()&&rdHid())rdBars(true,L.want?4000:0)})}
+/* Cadre le verset récité : en entier s'il tient, sinon l'arabe et la phonétique ensemble, sinon le mot récité en haut de l'écran */
+function frameVerse(box,w){const M=$("main"),m=M.getBoundingClientRect(),b=box.getBoundingClientRect(),a=box.querySelector(".a").getBoundingClientRect(),
+    ph=box.querySelector(".p").getBoundingClientRect(),end=ph.height?ph.bottom:a.height?a.bottom:b.bottom,at=a.height?a.top:b.top;
+  let d;if(b.height<=m.height-12)d=b.top-(m.height-b.height)/2;else if(end-b.top<=m.height-12)d=b.top-6;else if(end-at<=m.height-4)d=at-2;
+  else d=w?w.getBoundingClientRect().top-m.height*.12:b.top-6;
+  M.scrollTo({top:M.scrollTop+d-m.top,behavior:"smooth"})}
 function lrnClear(){document.querySelectorAll("#verses .cur").forEach(e=>e.classList.remove("cur"));document.querySelectorAll("#verses .w.on").forEach(e=>e.classList.remove("on"))}
 function lrnStop(){L.after=null;L.want=false;L.token++;cancelAnimationFrame(raf);try{la.pause()}catch(e){}lrnClear();lrnBtn();wakeOff()}
 /* Écran allumé pendant l'écoute (Screen Wake Lock) */
@@ -920,7 +966,7 @@ function shown(){const n=mem[cur]?mem[cur].length:0,a=[];for(let i=1;i<=n;i++)if
 function tick2(){cancelAnimationFrame(raf);const step=()=>{if(!L.want)return;const tm=TIM[L.s]&&TIM[L.s][L.v-1],box=$("v"+L.v);
     if(tm&&box){const t=la.currentTime*1000,ws=box.querySelectorAll(".w");let k=-1;for(let i=0;i<ws.length;i++){if(tm[2*i]<=t)k=i;else break}
       ws.forEach((w,i)=>w.classList.toggle("on",i===k));
-      if(k>=0&&k!==L.k){L.k=k;const r=ws[k].getBoundingClientRect(),mr=$("main").getBoundingClientRect();if(r.bottom>mr.bottom-90||r.top<mr.top+20)ws[k].scrollIntoView({block:"center",behavior:"smooth"})}}
+      if(k>=0&&k!==L.k){L.k=k;const r=ws[k].getBoundingClientRect(),mr=$("main").getBoundingClientRect();if(r.bottom>mr.bottom-(rdOn()?30:90)||r.top<mr.top)frameVerse(box,ws[k])}}
     raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 async function playVerse(v,one,seek,after){
   if(!L.unlocked){L.unlocked=true;try{la.src=SIL;la.play().catch(()=>{})}catch(e){}}
@@ -928,7 +974,7 @@ async function playVerse(v,one,seek,after){
   if(s===18&&typeof kahfMark==="function")kahfMark(v);
   if(rMode==="lire"){S.quran.s=s;S.quran.v=v;save();document.querySelectorAll("#verses .verse").forEach(e=>{const on=e.id==="v"+v;e.classList.toggle("marked",on);const m=e.querySelector(".mk");if(m)m.textContent=on?"Marque-page ici":"Marquer"})}
   document.querySelectorAll("audio").forEach(x=>x.pause());lrnClear();
-  const box=$("v"+v);if(box){box.classList.add("cur");box.scrollIntoView({block:"center",behavior:"smooth"})}
+  const box=$("v"+v);if(box){box.classList.add("cur");frameVerse(box)}
   const blob=await dbGet("a",L.part.key);await timing(s);if(tk!==L.token)return;
   if(L.url){URL.revokeObjectURL(L.url);L.url=null}
   if(blob){L.url=URL.createObjectURL(blob);la.src=L.url;L.local=true}else{la.src=L.part.urls[0];L.local=false}
@@ -2161,7 +2207,7 @@ function backInfo(){const v=curView();
   if(v==="savoir"&&K.view!=="home")return{t:"Retour",f:()=>$("k-back").click()};
   if(UNDER_PLUS.includes(v))return{t:"Plus",f:()=>location.replace("#plus"),top:1};
   return null}
-function updBack(){const b=backInfo();$("bbar").hidden=!b;if(!b)return;$("bbtn-t").textContent=b.t;
+function updBack(){rdSync();const b=backInfo();$("bbar").hidden=!b;if(!b)return;$("bbtn-t").textContent=b.t;
   // un niveau ouvert = une entrée d'historique, pour que le geste retour le referme
   if(!b.top&&!(history.state&&history.state.sub))try{history.pushState({sub:1},"")}catch(e){}}
 function doBack(){const b=backInfo();if(!b)return;b.f();$("main").scrollTop=0;setTimeout(updBack,0)}
