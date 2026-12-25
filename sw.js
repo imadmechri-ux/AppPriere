@@ -1,4 +1,4 @@
-const C="carnet-v69",SHELL=["./","index.html","hifz.js","tajwid-regles.js","manifest.webmanifest","icon-192.png","icon-512.png","rahim-icon-180.png","fonts/amiri-arabic-400-normal.woff2"];
+const C="carnet-v70",SHELL=["./","index.html","hifz.js","tajwid-regles.js","manifest.webmanifest","icon-192.png","icon-512.png","rahim-icon-180.png","fonts/amiri-arabic-400-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(async k=>{const n=await caches.open(C);for(const x of k.filter(x=>x!==C&&x.startsWith("carnet-"))){try{const o=await caches.open(x);for(const r of await o.keys())if(!await n.match(r))await n.put(r,await o.match(r))}catch(e){}await caches.delete(x)}}).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
