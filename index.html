@@ -110,12 +110,22 @@ body.qbar-on #verses{padding-bottom:110px}
 body.rd header,body.rd #bbar,body.rd nav{position:fixed;left:0;right:0;z-index:30}
 body.rd header{top:0;max-width:none;background:var(--bg);padding-left:max(16px,calc(50vw - 264px));padding-right:max(16px,calc(50vw - 264px))}
 body.rd nav{bottom:0}body.rd #bbar{bottom:var(--nvh,0px)}
-body.rd main{margin-top:env(safe-area-inset-top);padding-top:var(--hdh,70px);padding-bottom:calc(var(--nvh,0px) + var(--bbh,0px) + 20px)}
-body.rd header,body.rd #bbar,body.rd nav,body.rd #qbar{transition:transform .28s ease,opacity .28s ease,visibility 0s}
-body.rd.rd-in header,body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #qbar{visibility:hidden;pointer-events:none;transition:transform .28s ease,opacity .28s ease,visibility 0s .28s}
+body.rd main{margin-top:env(safe-area-inset-top);padding-top:var(--hdh,70px);padding-bottom:calc(var(--nvh,0px) + var(--bbh,0px) + var(--hzh,0px) + 40px)}
+body.rd #hzp{position:fixed;left:0;right:0;bottom:var(--bbh,0px);z-index:30}
+body.rd header,body.rd #bbar,body.rd nav,body.rd #hzp,body.rd #qbar{transition:transform .28s ease,opacity .28s ease,visibility 0s}
+body.rd.rd-in header,body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #hzp,body.rd.rd-hide #qbar,body.rd.qbar-on #bbar,body.rd.qbar-on nav{visibility:hidden;pointer-events:none;transition:transform .28s ease,opacity .28s ease,visibility 0s .28s}
 body.rd.rd-in header{transform:translateY(-100%)}
-body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #qbar{transform:translateY(300px);opacity:0}
-@media (prefers-reduced-motion:reduce){body.rd header,body.rd #bbar,body.rd nav,body.rd #qbar{transition:none!important}}
+body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #hzp,body.rd.rd-hide #qbar,body.rd.qbar-on #bbar,body.rd.qbar-on nav{transform:translateY(300px);opacity:0}
+/* lecteur compact : seul en bas pendant une écoute, avec le retour aux sourates */
+body.rd #qbar{bottom:calc(8px + env(safe-area-inset-bottom))}
+#qbar .qh{display:flex;align-items:center;gap:6px}#qbar .qh .qt{flex:1;margin:0}
+#qbar .qh #qb-back{width:auto;height:34px;border-radius:10px;display:flex;align-items:center;gap:3px;padding:0 8px 0 2px;color:var(--accent);font-weight:700;font-size:14px;flex:0 0 88px}#qbar .qh #qb-back svg{width:18px;height:18px}#qbar .qh i{flex:0 0 88px}
+/* phonétique sous chaque ligne arabe, pour le verset écouté */
+.verse.il .p{display:none}
+.verse .a .pl{direction:ltr;text-align:left;font-family:var(--f-body);font-style:italic;font-size:calc(15px * var(--qs,1));line-height:1.4;color:var(--ink);opacity:.92;margin:-2px 0 13px}
+#hz-ses.iso .a .pl{text-align:center}
+.pl .pw{border-radius:5px;padding:0 1px}.pl .pw.on{background:var(--gold);color:var(--surface)}
+@media (prefers-reduced-motion:reduce){body.rd header,body.rd #bbar,body.rd nav,body.rd #hzp,body.rd #qbar{transition:none!important}}
 .dua.act{box-shadow:0 0 0 2px var(--accent)}
 .dz-row{display:flex;align-items:center;gap:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
 #v-duas,#v-tasbih{touch-action:manipulation}
@@ -615,7 +625,7 @@ body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + env(safe
   </section>
 </main>
 
-<div id="qbar" hidden role="group" aria-label="Lecteur du Coran"><div class="qt" id="qbar-t"></div><div class="qb">
+<div id="qbar" hidden role="group" aria-label="Lecteur du Coran"><div class="qh"><button type="button" id="qb-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Sourates</button><div class="qt" id="qbar-t"></div><i></i></div><div class="qb">
 <button type="button" id="qb-ps" aria-label="Sourate précédente"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></button>
 <button type="button" id="qb-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
 <button type="button" id="qpill" class="qmain" aria-label="Pause"></button>
@@ -848,6 +858,7 @@ function renderList(){renderPlan();
 let cur=0;
 function applyShow(){for(const box of[$("q-read"),$("v-duas"),$("v-savoir")]){
     for(const k of["ar","ph","fr"])box.classList.toggle("hide-"+k,!S.quran[k]);box.style.setProperty("--qs",S.quran.size)}
+  ilRedo();const cb=document.querySelector("#verses .verse.cur");if(cb)ilOn(cb);
   document.querySelectorAll("[data-show]").forEach(b=>b.setAttribute("aria-pressed",S.quran[b.dataset.show]?"true":"false"))}
 async function openSurah(n,v){
   cur=n;const s=SURAHS[n-1];$("q-list").hidden=true;$("q-read").hidden=false;applyShow();
@@ -922,41 +933,66 @@ function lrnBtn(){const b=$("l-play");if(b)b.textContent=L.want?"❚❚ Pause":"
     q.setAttribute("aria-label",L.want?"Pause":"Reprendre l'écoute")}rdSync()}
 /* Lecture plein écran : pendant l'écoute les bandeaux du bas s'effacent ; un toucher ou un glissement les ramène 4 s.
    Sans écoute : avancer dans le texte les efface, revenir en arrière ou toucher les ramène. La pause les ramène et les garde. */
-const RD={want:false,t:0,man:false,y:0,acc:0,at:0};
+const RD={ctx:"",want:false,t:0,man:false,y:0,acc:0,at:0};
+const hzLive=()=>typeof HZ!=="undefined"&&HZ.open&&location.hash==="#apprendre";
+const rdPlay=()=>hzLive()?HZ.want:L.want,rdBox=()=>document.querySelector(hzLive()?"#hz-v .verse.cur":"#verses .verse.cur");
+function rdRefocus(){const b=rdBox();if(b)followWord(b,b.querySelector(".a .w.on"))}
 const rdOn=()=>document.body.classList.contains("rd"),rdHid=()=>document.body.classList.contains("rd-hide");
 function rdBars(show,ms){clearTimeout(RD.t);if(show&&rdHid())RD.at=Date.now();document.body.classList.toggle("rd-hide",!show);RD.acc=0;
-  if(show&&ms)RD.t=setTimeout(()=>{if(!rdOn()||!L.want)return;if(!$("sheet-bg").hidden)rdBars(true,ms);else rdBars(false)},ms)}
-function rdSync(){const on=location.hash==="#coran"&&!$("q-read").hidden&&rMode!=="reciter",was=rdOn();
-  document.body.classList.toggle("rd",on);
+  if(show&&ms)RD.t=setTimeout(()=>{if(!rdOn()||!rdPlay())return;if(!$("sheet-bg").hidden)rdBars(true,ms);else{rdBars(false);rdRefocus()}},ms)}
+function rdSync(){const hz=hzLive(),ctx=hz?"hz":location.hash==="#coran"&&!$("q-read").hidden&&rMode!=="reciter"?"q":"",was=RD.ctx,want=ctx?rdPlay():false;
+  document.body.classList.toggle("rd",!!ctx);
   if($("q-read").hidden){$("qbar").hidden=true;document.body.classList.remove("qbar-on")}
-  if(on!==was){RD.man=false;rdSize();rdBars(true);rdTop()}
-  if(on&&(L.want!==RD.want||!was)){RD.man=false;rdBars(true,L.want?1200:0)}
-  RD.want=L.want}
-function rdSize(){const st=document.body.style,h=$("bbar").offsetHeight;st.setProperty("--nvh",$("nav").offsetHeight+"px");st.setProperty("--bbh",h+"px");
+  if(ctx!==was){RD.ctx=ctx;RD.man=false;rdSize();rdBars(true);rdTop()}
+  if(ctx&&(want!==RD.want||ctx!==was)){RD.man=false;rdBars(true,want?1200:0);if(!want&&RD.want&&ctx===was)rdRefocus()}
+  RD.want=want}
+function rdSize(){const st=document.body.style,h=$("bbar").offsetHeight;st.setProperty("--nvh",$("nav").offsetHeight+"px");st.setProperty("--bbh",h+"px");st.setProperty("--hzh",(typeof HZ!=="undefined"&&HZ.open?$("hzp").offsetHeight:0)+"px");
   if(rdOn()){const H=document.querySelector("header");st.setProperty("--hdh",Math.max(0,H.offsetHeight-$("main").offsetTop)+"px")}}
 function rdTop(){document.body.classList.toggle("rd-in",rdOn()&&$("main").scrollTop>30)}
-if(window.ResizeObserver){const o=new ResizeObserver(rdSize);["bbar","nav"].forEach(i=>o.observe($(i)));o.observe(document.querySelector("header"))}
+if(window.ResizeObserver){const o=new ResizeObserver(rdSize);["bbar","nav","hzp"].forEach(i=>o.observe($(i)));o.observe(document.querySelector("header"))}
 {const M=$("main");let y0=0,x0=0;
   M.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
-  const slide=()=>{RD.man=true;if(rdOn()&&L.want)rdBars(true,4000)};
+  const slide=()=>{RD.man=true;if(rdOn()&&rdPlay())rdBars(true,4000)};
   M.addEventListener("touchmove",e=>{const t=e.touches[0];if(Math.abs(t.clientY-y0)+Math.abs(t.clientX-x0)>10)slide()},{passive:true});
   M.addEventListener("wheel",slide,{passive:true});
-  M.addEventListener("scroll",()=>{if(!rdOn())return;rdTop();const y=M.scrollTop,d=y-RD.y;RD.y=y;if(L.want||!RD.man)return;
+  M.addEventListener("scroll",()=>{if(!rdOn())return;rdTop();const y=M.scrollTop,d=y-RD.y;RD.y=y;if(rdPlay()||!RD.man)return;
     if(y<60||y+M.clientHeight>M.scrollHeight-60){if(rdHid())rdBars(true);return}
     RD.acc=d*RD.acc<0?d:RD.acc+d;if(RD.acc>30&&!rdHid())rdBars(false);else if(RD.acc<-24&&rdHid())rdBars(true)},{passive:true});
   // bandeaux cachés : le premier toucher sur le texte les ramène, sans ouvrir le sens du mot
   M.addEventListener("click",e=>{if(!rdOn()||e.target.closest("button,a,input,select,audio,label"))return;
-    if(rdHid()||Date.now()-RD.at<350){e.stopPropagation();e.preventDefault();rdBars(true,L.want?4000:0)}
+    if(rdHid()||Date.now()-RD.at<350){e.stopPropagation();e.preventDefault();rdBars(true,rdPlay()?4000:0)}
     else if(!e.target.closest(".w")&&e.target.closest(".verse"))rdBars(false)},true);
-  ["qbar","bbar","nav"].forEach(i=>$(i).addEventListener("pointerdown",()=>{if(rdOn()&&L.want)rdBars(true,4000)}));
-  document.addEventListener("keydown",()=>{if(rdOn()&&rdHid())rdBars(true,L.want?4000:0)})}
-/* Cadre le verset récité : en entier s'il tient, sinon l'arabe et la phonétique ensemble, sinon le mot récité en haut de l'écran */
-function frameVerse(box,w){const M=$("main"),m=M.getBoundingClientRect(),b=box.getBoundingClientRect(),a=box.querySelector(".a").getBoundingClientRect(),
+  $("qb-back").onclick=()=>$("bbtn").click();
+  let rw=innerWidth;window.addEventListener("resize",()=>{if(innerWidth!==rw){rw=innerWidth;ilRedo()}});
+  ["qbar","hzp","bbar","nav"].forEach(i=>$(i).addEventListener("pointerdown",()=>{if(rdOn()&&rdPlay())rdBars(true,4000)}));
+  document.addEventListener("keydown",()=>{if(rdOn()&&rdHid())rdBars(true,rdPlay()?4000:0)})}
+/* Phonétique découpée mot à mot : « ya » séparé en phonétique mais collé en arabe est regroupé ; si le compte ne tombe pas juste, null (rien n'est deviné) */
+function phSplit(T,ph){const P=String(ph||"").split(/\s+/).filter(Boolean),o=[];if(!P.length)return null;
+  for(let i=0;i<P.length;i++){const a=T[o.length]||"";
+    if(/^(wa|fa)?ya$/i.test(P[i])&&i+1<P.length&&/^[وف]?[\u064b-\u0652]*ي\u064e?\u0640?\u0670/.test(a))o.push(P[i]+" "+P[++i]);else o.push(P[i])}
+  return o.length===T.length?o:null}
+/* Verset écouté : la phonétique de chaque ligne arabe s'affiche juste en dessous, au lieu d'un bloc séparé plus bas */
+function ilOff(b){b.querySelectorAll(".pl").forEach(e=>e.remove());b.classList.remove("il")}
+function ilOn(b){if(!b||b.classList.contains("il")||!rdOn())return;const a=b.querySelector(".a"),p=b.querySelector(".p");if(!a.offsetHeight||!p.offsetHeight)return;
+  const W=[...a.querySelectorAll(".w")],P=phSplit(W.map(w=>w.textContent),p.textContent);if(!P)return;
+  const G=[];let y=null;W.forEach((w,i)=>{const t=w.offsetTop;if(y===null||Math.abs(t-y)>12){G.push([]);y=t}G[G.length-1].push(i)});
+  G.forEach(g=>{const d=el("div","pl");d.dir="ltr";g.forEach(i=>{const x=el("span","pw"+(W[i].classList.contains("on")?" on":""),P[i]);d.append(x," ")});const l=W[g[g.length-1]];(l.nextSibling&&l.nextSibling.nodeType===3?l.nextSibling:l).after(d)});
+  b.classList.add("il")}
+function ilRedo(){document.querySelectorAll(".verse.il").forEach(b=>{ilOff(b);ilOn(b)})}
+function ilMark(b,k){b.querySelectorAll(".pl .pw").forEach((w,i)=>w.classList.toggle("on",i===k))}
+/* Zone réellement lisible : sous le flou de la barre d'état, et au-dessus du lecteur quand l'écoute est en pause */
+function readArea(){const m=$("main").getBoundingClientRect(),rd=rdOn();let b=m.bottom-(rd?20:90);
+  if(rd&&!rdPlay()&&!rdHid()){const e=$(hzLive()?"hzp":"qbar");if(e.offsetHeight)b=Math.min(b,e.offsetTop-8)}return{t:m.top+(rd?28:6),b}}
+/* Cadre le verset : en entier s'il tient, sinon l'arabe et la phonétique, sinon la ligne récitée en haut de l'écran */
+function frameVerse(box,w){const M=$("main"),z=readArea(),H=z.b-z.t,b=box.getBoundingClientRect(),a=box.querySelector(".a").getBoundingClientRect(),
     ph=box.querySelector(".p").getBoundingClientRect(),end=ph.height?ph.bottom:a.height?a.bottom:b.bottom,at=a.height?a.top:b.top;
-  let d;if(b.height<=m.height-12)d=b.top-(m.height-b.height)/2;else if(end-b.top<=m.height-12)d=b.top-6;else if(end-at<=m.height-4)d=at-2;
-  else d=w?w.getBoundingClientRect().top-m.height*.12:b.top-6;
-  M.scrollTo({top:M.scrollTop+d-m.top,behavior:"smooth"})}
-function lrnClear(){document.querySelectorAll("#verses .cur").forEach(e=>e.classList.remove("cur"));document.querySelectorAll("#verses .w.on").forEach(e=>e.classList.remove("on"))}
+  let d;if(b.height<=H)d=b.top-(H-b.height)/2;else if(end-b.top<=H)d=b.top;else if(end-at<=H)d=at;
+  else d=w?w.getBoundingClientRect().top-H*.08:at;
+  M.scrollTo({top:M.scrollTop+d-z.t,behavior:"smooth"})}
+/* Ne bouge que si la ligne récitée ou sa phonétique sort de la zone lisible */
+function followWord(box,w){if(!w||!w.offsetHeight){frameVerse(box);return}const z=readArea();let e=w,b=w.getBoundingClientRect();while(e&&!e.classList.contains("pl"))e=e.nextElementSibling;
+  const lo=e?e.getBoundingClientRect().bottom:b.bottom;if(b.top<z.t-4||lo>z.b)frameVerse(box,w)}
+function lrnClear(){document.querySelectorAll("#verses .cur").forEach(e=>e.classList.remove("cur"));document.querySelectorAll("#verses .w.on,#verses .pw.on").forEach(e=>e.classList.remove("on"));document.querySelectorAll("#verses .verse.il").forEach(ilOff)}
 function lrnStop(){L.after=null;L.want=false;L.token++;cancelAnimationFrame(raf);try{la.pause()}catch(e){}lrnClear();lrnBtn();wakeOff()}
 /* Écran allumé pendant l'écoute (Screen Wake Lock) */
 let wl=null;async function wakeOn(){try{if(!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
@@ -966,15 +1002,15 @@ function shown(){const n=mem[cur]?mem[cur].length:0,a=[];for(let i=1;i<=n;i++)if
 function tick2(){cancelAnimationFrame(raf);const step=()=>{if(!L.want)return;const tm=TIM[L.s]&&TIM[L.s][L.v-1],box=$("v"+L.v);
     if(tm&&box){const t=la.currentTime*1000,ws=box.querySelectorAll(".w");let k=-1;for(let i=0;i<ws.length;i++){if(tm[2*i]<=t)k=i;else break}
       ws.forEach((w,i)=>w.classList.toggle("on",i===k));
-      if(k>=0&&k!==L.k){L.k=k;const r=ws[k].getBoundingClientRect(),mr=$("main").getBoundingClientRect();if(r.bottom>mr.bottom-(rdOn()?30:90)||r.top<mr.top)frameVerse(box,ws[k])}}
+      if(k>=0&&k!==L.k){L.k=k;ilMark(box,k);followWord(box,ws[k])}}
     raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 async function playVerse(v,one,seek,after){
   if(!L.unlocked){L.unlocked=true;try{la.src=SIL;la.play().catch(()=>{})}catch(e){}}
   const s=cur,tk=++L.token;L.s=s;L.v=v;L.one=!!one;L.after=after||null;L.want=true;L.u=0;L.part=eaPart(s,v);lrnBtn();wakeOn();
   if(s===18&&typeof kahfMark==="function")kahfMark(v);
   if(rMode==="lire"){S.quran.s=s;S.quran.v=v;save();document.querySelectorAll("#verses .verse").forEach(e=>{const on=e.id==="v"+v;e.classList.toggle("marked",on);const m=e.querySelector(".mk");if(m)m.textContent=on?"Marque-page ici":"Marquer"})}
-  document.querySelectorAll("audio").forEach(x=>x.pause());lrnClear();
-  const box=$("v"+v);if(box){box.classList.add("cur");frameVerse(box)}
+  document.querySelectorAll("audio").forEach(x=>x.pause());const box=$("v"+v),y0=box?box.getBoundingClientRect().top:0;lrnClear();L.k=-1;
+  if(box){$("main").scrollTop+=box.getBoundingClientRect().top-y0;box.classList.add("cur");ilOn(box);frameVerse(box)}
   const blob=await dbGet("a",L.part.key);await timing(s);if(tk!==L.token)return;
   if(L.url){URL.revokeObjectURL(L.url);L.url=null}
   if(blob){L.url=URL.createObjectURL(blob);la.src=L.url;L.local=true}else{la.src=L.part.urls[0];L.local=false}

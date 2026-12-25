@@ -53,11 +53,11 @@ function hzCurSave(){const h=hzS();h.at=Date.now();save()}
 function hzStop(keep){HZ.want=false;HZ.wait=false;HZ.tok++;clearTimeout(HZ.gapT);cancelAnimationFrame(HZ.raf);try{ha.pause()}catch(e){}if(!keep)hzUnmark();wakeOff();hzBar()}
 function hzUnmark(){document.querySelectorAll("#hz-v .on").forEach(e=>e.classList.remove("on"));HZ.k=-1}
 function hzFocus(){const h=hzS();document.querySelectorAll("#hz-v .verse").forEach(e=>e.classList.toggle("cur",e.id==="hv"+h.v));
-  const b=$("hv"+h.v);if(b&&!h.iso)b.scrollIntoView({block:b.offsetHeight>$("main").clientHeight*.7?"start":"center",behavior:"smooth"})}
+  const b=$("hv"+h.v);if(!b)return;const y0=b.getBoundingClientRect().top;document.querySelectorAll("#hz-v .verse.il").forEach(e=>{if(e!==b)ilOff(e)});$("main").scrollTop+=b.getBoundingClientRect().top-y0;if(HZ.want)ilOn(b);if(!h.iso||HZ.want)frameVerse(b)}
 async function hzPlay(v,seek){const h=hzS();
   if(!HZ.unlocked){HZ.unlocked=true;try{ha.src=SIL;ha.play().catch(()=>{})}catch(e){}}
   lrnStop();document.querySelectorAll("audio").forEach(x=>x.pause());try{ma.pause()}catch(e){}
-  const tk=++HZ.tok,redraw=h.iso&&v!==HZ.drawn;clearTimeout(HZ.gapT);HZ.wait=false;HZ.want=true;h.v=v;hzCurSave();if(redraw)hzVerses();hzUnmark();hzFocus();hzBar();wakeOn();hzMsg("");
+  const tk=++HZ.tok,redraw=h.iso&&v!==HZ.drawn;clearTimeout(HZ.gapT);HZ.wait=false;HZ.want=true;h.v=v;hzCurSave();if(redraw)hzVerses();hzBar();hzUnmark();hzFocus();wakeOn();hzMsg("");
   const [blob,tm]=await Promise.all([dbGet("a",hzKey(h.rec,h.s,v)),hzTiming(h.rec,h.s)]);if(tk!==HZ.tok)return;
   HZ.tm=tm&&tm[v-1]||null;if(HZ.url){URL.revokeObjectURL(HZ.url);HZ.url=null}
   HZ.urls=hzUrls(h.rec,h.s,v);HZ.u=0;HZ.local=!!blob;
@@ -68,9 +68,9 @@ function hzGo(seek){const h=hzS();ha.defaultPlaybackRate=ha.playbackRate=h.rate;
 function hzTick(){cancelAnimationFrame(HZ.raf);const step=()=>{if(!HZ.want||HZ.wait)return;const h=hzS(),box=$("hv"+h.v);
     const pr=$("hzp-i");if(pr&&ha.duration)pr.style.width=Math.min(100,ha.currentTime/ha.duration*100)+"%";
     if(HZ.tm&&box&&!ha.src.startsWith("data:")){const t=ha.currentTime*1000,n=HZ.tm.length/2;let k=-1;for(let i=0;i<n;i++)if(HZ.tm[2*i]<=t)k=i;
-      if(k!==HZ.k){HZ.k=k;const W=box.querySelectorAll(".a .w"),P=box.querySelectorAll(".p .pw");W.forEach((w,i)=>w.classList.toggle("on",i===k));P.forEach((w,i)=>w.classList.toggle("on",i===k));
+      if(k!==HZ.k){HZ.k=k;const W=box.querySelectorAll(".a .w"),P=box.querySelectorAll(".p .pw");W.forEach((w,i)=>w.classList.toggle("on",i===k));P.forEach((w,i)=>w.classList.toggle("on",i===k));ilMark(box,k);
         const vis=W[k]&&W[k].offsetParent?W[k]:P[k]&&P[k].offsetParent?P[k]:null;
-        if(vis){const r=vis.getBoundingClientRect(),m=$("main").getBoundingClientRect();if(r.bottom>m.bottom-30||r.top<m.top+10)vis.scrollIntoView({block:"center",behavior:"smooth"})}}}
+        if(vis)followWord(box,vis)}}
     HZ.raf=requestAnimationFrame(step)};HZ.raf=requestAnimationFrame(step)}
 ha.addEventListener("error",()=>{if(!HZ.want||ha.src.startsWith("data:"))return;
   if(!HZ.local&&HZ.u<HZ.urls.length-1){HZ.u++;ha.src=HZ.urls[HZ.u];hzGo();return}
@@ -147,7 +147,7 @@ function hzBar(){const P=$("hzp");if(!P||!HZ.open)return;const h=hzS();
   $("hzp-play").innerHTML=HZ.want?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   $("hzp-play").setAttribute("aria-label",HZ.want?"Pause":"Écouter");$("hzp-rate").textContent=hzRate(h.rate);$("hzp-rep").textContent="↻ "+(h.rep||"∞");
   $("hzp-pv").disabled=h.v<=h.a;$("hzp-nv").disabled=h.v>=h.b;
-  $("hzp-iso").setAttribute("aria-pressed",h.iso?"true":"false");$("hzp-mask").setAttribute("aria-pressed",h.mask!=="none"?"true":"false")}
+  $("hzp-iso").setAttribute("aria-pressed",h.iso?"true":"false");$("hzp-mask").setAttribute("aria-pressed",h.mask!=="none"?"true":"false");rdSync()}
 const RATES=[.5,.75,1,1.25,1.5],REPS=[1,2,3,5,7,10,20,0];
 $("hzp-play").onclick=hzToggle;$("hzp-pv").onclick=()=>hzStep(-1);$("hzp-nv").onclick=()=>hzStep(1);
 const hzSetRate=r=>{hzS().rate=r;ha.defaultPlaybackRate=ha.playbackRate=r;save();hzBar()};
@@ -171,7 +171,7 @@ function hzSettings(){const h=hzS(),sh=hzSheet(),bg=$("sheet-bg");sh.append(el("
     b.onclick=()=>{h[k]=h[k]?0:1;if(!h.ar&&!h.ph&&!h.fr)h[k]=1;b.setAttribute("aria-pressed",h[k]?"true":"false");hzRedraw()};sc.append(b)});sw.append(sc);B.append(sw);
   if(!hlOK)B.append(el("div","note","Les couleurs du tajwid demandent une version plus récente du téléphone (iOS 17.2 ou plus)."));
   const range=(label,key,min,max)=>{const r=el("div","hzr"),i=el("input");i.type="range";i.min=min;i.max=max;i.step=.1;i.value=h[key];i.setAttribute("aria-label",label);i.style.width="100%";r.append(el("div","label",label),i);
-    i.oninput=()=>{h[key]=+i.value;$("hz-ses").style.setProperty(key==="sz"?"--qa":"--qs",i.value)};i.onchange=save;B.append(r)};
+    i.oninput=()=>{h[key]=+i.value;$("hz-ses").style.setProperty(key==="sz"?"--qa":"--qs",i.value);ilRedo()};i.onchange=save;B.append(r)};
   range("Taille du texte arabe","sz",.8,2.4);range("Taille de la phonétique et du français","sf",.8,1.8);
   chips("Cacher pour s'entraîner",[["Rien","none"],["1 mot sur 2","half"],["Sauf le 1er mot","first"],["Tout","all"]],"mask",hzRedraw);
   if(h.tj&&hlOK){const L=el("details","card howto");L.append(el("summary",null,"Légende du tajwid"));const d=hzDark()?2:1;Object.values(TJC).forEach(c=>{const x=el("div","hzleg"),i=el("i");i.style.background=c[d];x.append(i,el("span",null,c[0]));L.append(x)});
@@ -210,7 +210,7 @@ function hzLast(){const h=hzS();let day="";for(const k in S.learn.v){const d=S.l
   const s=S.quran.s||67;return{s,a:1,b:Math.min(5,hzN(s))}}
 function hzStart(s,a,b,at){const h=hzS();if(h.s&&(h.s!==s||h.a!==a||h.b!==b)){h.past=[{s:h.s,a:h.a,b:h.b,v:h.v,k:h.k,lp:h.lp}].concat(h.past.filter(p=>!(p.s===h.s&&p.a===h.a&&p.b===h.b)&&!(p.s===s&&p.a===a&&p.b===b))).slice(0,4)}
   const same=h.s===s&&h.a===a&&h.b===b;h.s=s;h.a=a;h.b=b;if(at){h.v=at.v;h.k=at.k||0;h.lp=at.lp||0}else if(!same){h.v=a;h.k=0;h.lp=0}save();hzStop();hzOpen()}
-function hzClose(){hzStop();hzDlTok++;HZ.open=false;document.body.classList.remove("hz-on");$("hzp").hidden=true;$("hz-ses").hidden=true;$("hz-home").hidden=false;hzPaint();hzBackup();renderHifz()}
+function hzClose(){hzStop();hzDlTok++;HZ.open=false;document.body.classList.remove("hz-on");$("hzp").hidden=true;$("hz-ses").hidden=true;$("hz-home").hidden=false;hzPaint();hzBackup();renderHifz();rdSync()}
 function hzLeave(){if(HZ.open){hzStop();hzDlTok++;HZ.open=false;document.body.classList.remove("hz-on");$("hzp").hidden=true;$("hz-ses").hidden=true;$("hz-home").hidden=false;hzPaint();hzBackup()}}
 let hzPick=null;
 function renderHifz(){const B=$("hz-home");if(!B||HZ.open)return;B.textContent="";const h=hzS();
