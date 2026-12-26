@@ -139,7 +139,7 @@ function hzVerses(){const h=hzS(),d=mem[h.s],V=$("hz-v");if(!d)return;V.textCont
     if(h.mask!=="none")p.classList.add("veil"),p.onclick=()=>p.classList.remove("veil");
     const bar=el("div","rbar hzm");[["Su",2],["Hésitant",1],["À revoir",0]].forEach(([t,r])=>{const b=el("button","chip",t);b.setAttribute("aria-pressed",e&&e.r===r?"true":"false");
       b.onclick=()=>{rate(h.s,v,r);HZ.dirty=true;lv.textContent=["À revoir","Hésitant","Su ✓"][r];bar.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b?"true":"false"));toastMsg("Prochaine révision "+dueTxt(S.learn.v[h.s+":"+v]))};bar.append(b)});
-    w.append(hd,a,p,el("div","f",x[2]),bar);V.append(w)}
+    w.append(hd,a,p,el("div","f",typeof nomsP==="function"?nomsP(x[2]):x[2]),bar);V.append(w)}
   HZ.k=-1;hzPaint()}
 const hzRate=r=>String(r).replace(".",",")+"×";
 function hzBar(){const P=$("hzp");if(!P||!HZ.open)return;const h=hzS();
