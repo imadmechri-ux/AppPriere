@@ -224,6 +224,13 @@ body.rd #qbar{bottom:calc(8px + env(safe-area-inset-bottom))}
 .sitem{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);
   padding:11px 0;text-align:left}
 .sitem:last-child{border-bottom:0}
+.qh h2{font-size:26px;margin:0 0 2px}.qsec{margin-top:8px}
+#qsw{display:flex;gap:4px;margin:8px 12px;padding:4px;border-radius:16px;background:var(--accent-soft)}#qsw[hidden]{display:none}
+#qsw button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:600}
+#qsw button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#qsw svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qlink{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}.qlink>span:first-child{flex:1;min-width:0}.qlink>span:first-child>*{display:block}.qlink b{margin:3px 0}
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sitem .no{width:30px;color:var(--muted);font-size:14px}
 .sitem .mid{flex:1;min-width:0}
 .sitem .mid b{display:block;font-weight:600}
@@ -429,11 +436,19 @@ body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + env(safe
   <section class="view" id="v-coran">
     <div id="q-list" class="stack">
       <div class="kahf" hidden></div>
-      <button class="resume" id="resume" hidden><span><span class="label">Reprendre la lecture</span><b id="resume-t"></b></span><span aria-hidden="true">→</span></button>
-      <a class="hzcard" href="#apprendre" id="hz-card"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg><span><b>Iqra</b><span id="hz-card-t">Apprendre le Coran, avec ou sans réseau</span></span><span aria-hidden="true">→</span></a>
-      <div class="card stack" id="plan"></div>
-      <input class="search" id="q-search" type="search" placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate">
-      <div class="card slist" id="slist"></div>
+      <div id="q-lire" class="stack">
+        <div class="qh"><h2>Lire le Coran</h2><div class="note">Ouvrez une sourate pour la lire ou l'écouter.</div></div>
+        <button class="resume" id="resume" hidden><span><span class="label">Reprendre la lecture</span><b id="resume-t"></b></span><span aria-hidden="true">→</span></button>
+        <div class="label qsec">Toutes les sourates</div>
+        <input class="search" id="q-search" type="search" placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate">
+        <div class="card slist" id="slist"></div>
+      </div>
+      <div id="q-app" class="stack" hidden>
+        <div class="qh"><h2>Apprendre le Coran</h2><div class="note">Mémorisez à votre rythme, quelques versets par jour.</div></div>
+        <div class="card stack" id="plan"></div>
+        <div class="card stack" id="rev" hidden></div>
+        <a class="card qlink" href="#apprendre" id="hz-card"><span><span class="label">Répétition libre · Iqra</span><b id="hz-card-t">Choisir un passage</b><span class="note">Écouter en boucle les versets de votre choix, même sans réseau.</span></span><span aria-hidden="true">→</span></a>
+      </div>
     </div>
     <div id="q-read" class="stack" hidden>
       <div class="rbar">
@@ -649,6 +664,7 @@ body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + env(safe
 <div id="hzp" hidden role="group" aria-label="Lecteur de la séance"><div class="hzp-l"><i id="hzp-i"></i></div><div class="qt" id="hzp-t"></div>
 <div class="qb"><button type="button" class="tx" id="hzp-rate" aria-label="Vitesse"></button><button type="button" id="hzp-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="qmain" id="hzp-play" aria-label="Écouter"></button><button type="button" id="hzp-nv" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="tx" id="hzp-rep" aria-label="Nombre de répétitions"></button></div>
 <div class="hzp-c"><button type="button" class="chip" id="hzp-iso">Verset isolé</button><button type="button" class="chip" id="hzp-mask">Cacher</button><button type="button" class="chip" id="hzp-set">Réglages</button></div></div>
+<div id="qsw" role="group" aria-label="Que voulez-vous faire ?" hidden><button type="button" data-qtab="lire"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg>Lire</button><button type="button" data-qtab="app"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg>Apprendre</button></div>
 <div id="bbar" hidden><button type="button" id="bbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="bbtn-t">Retour</span></button></div>
 <nav id="nav">
   <a href="#prieres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prières</a>
@@ -671,7 +687,7 @@ const TARGETS=[33,99,100,0];
 
 /* ---------- state ---------- */
 const DEF=()=>({v:1,theme:"auto",loc:{name:"Sartrouville",lat:48.9372,lng:2.1594},autoLoc:1,method:"MF",asr:1,hadj:0,log:{},
-  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},hifz:{},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",hist:{},hsz:1,noms:1,kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
+  tasbih:{count:0,target:33,phrase:0,total:0},quran:{s:0,v:0,ar:1,ph:1,fr:1,tf:0,size:1},duas:{fav:[],day:"",cnt:{}},hifz:{},learn:{plan:null,v:{},mask:"all",rep:1,rate:1},pal:"sapin",hist:{},hsz:1,noms:1,qtab:"lire",kahf:"",kahfP:{k:"",v:1},kahfN:{on:1,t:"10:00"},dhikr:{m:{on:1,t:"07:30"},s:{on:1,t:"18:00"}},
     adhan:{fajr:"notif",dhuhr:"notif",asr:"notif",maghrib:"notif",isha:"notif",voice:"afasy",fajrSp:1,pre:0}});
 let S=DEF();
 function merge(d){const b=DEF();if(!d||typeof d!=="object")return b;
@@ -867,7 +883,12 @@ function importQuran(files,then){const got={};let left=files.length,bad=false;
   const done=()=>{if(--left)return;if(bad||!got.fr){then(false);return}storeAll(got.fr,got.ph||null).then(()=>then(true))};
   Array.from(files).forEach(f=>{const r=new FileReader();r.onerror=()=>{bad=true;done()};r.onload=()=>{try{const all=JSON.parse(String(r.result));
       if(!validQ(all))throw 0;const v=all[0].verses[0];if(v.translation!=null)got.fr=all;else if(v.transliteration!=null)got.ph=all;else throw 0}catch(e){bad=true}done()};r.readAsText(f)})}
-function renderList(){renderPlan();
+/* Coran : deux espaces séparés, « Lire » et « Apprendre » */
+function qTabs(){const a=S.qtab==="app";$("q-lire").hidden=a;$("q-app").hidden=!a;$("qsw").hidden=curView()!=="coran"||$("q-list").hidden;$("back").textContent=a?"← Apprendre":"← Sourates";
+  document.querySelectorAll("[data-qtab]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.qtab==="app")===a?"true":"false"))}
+document.querySelectorAll("[data-qtab]").forEach(b=>b.onclick=()=>{S.qtab=b.dataset.qtab;planEdit=false;save();renderList();$("main").scrollTop=0});
+let planEdit=false;
+function renderList(){qTabs();renderPlan();
   const q=$("q-search").value.trim().toLowerCase(),L=$("slist");L.textContent="";
   const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’-]/g,"");
   SURAHS.forEach((s,i)=>{if(q&&!(String(i+1)===q||norm(s[0]).includes(norm(q))||norm(s[1]).includes(norm(q))))return;
@@ -1181,26 +1202,28 @@ $("qb-pv").onclick=()=>qGo(-1);$("qb-nv").onclick=()=>qGo(1);$("qb-ps").onclick=
 $("qpill").onclick=()=>{if(L.want){L.want=false;la.pause();lrnBtn()}else if(L.v&&L.s===cur&&la.currentTime>0&&!la.ended){L.want=true;la.play().catch(()=>{});lrnBtn();tick2();wakeOn()}};
 window.addEventListener("hashchange",()=>lrnBtn());
 function dueBySurah(){const k=keyOf(today()),o={};for(const id in S.learn.v){const e=S.learn.v[id];if(e.due<=k){const p=id.split(":");(o[+p[0]]=o[+p[0]]||[]).push(+p[1])}}for(const s in o)o[s].sort((a,b)=>a-b);return o}
-function openLearn(s,mode,filter){rMode=mode;rFilter=filter&&filter.length?filter:null;openSurah(s,0)}
+function openLearn(s,mode,filter){S.qtab="app";rMode=mode;rFilter=filter&&filter.length?filter:null;openSurah(s,0)}
 let planPer=3;
 function renderPlan(){const P=$("plan");P.textContent="";const pl=S.learn.plan,k=keyOf(today()),due=dueBySurah(),ds=Object.keys(due).map(Number),dueN=ds.reduce((a,s)=>a+due[s].length,0);
-  P.append(el("div","label","Parcours du jour"));const hc=$("hz-card-t"),hz=S.hifz;if(hc&&hz&&hz.s)hc.textContent="Reprendre "+SURAHS[hz.s-1][0]+", verset "+hz.v;
-  if(!pl){P.append(el("b",null,"Choisissez la sourate à apprendre"));const f=el("div","field"),sel=el("select");sel.id="plan-s";sel.setAttribute("aria-label","Sourate à apprendre");
-    SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+" versets)");o.value=i+1;sel.append(o)});sel.value=typeof hzLast==="function"?hzLast().s:S.quran.s||67;f.append(sel);
+  P.append(el("div","label",pl&&!planEdit?"Aujourd'hui":"Mon parcours"));const hc=$("hz-card-t"),hz=S.hifz;if(hc&&hz&&hz.s)hc.textContent="Reprendre "+SURAHS[hz.s-1][0]+", verset "+hz.v;
+  if(!pl||planEdit){P.append(el("b",null,"Choisissez la sourate à apprendre"));const f=el("div","field"),sel=el("select");sel.id="plan-s";sel.setAttribute("aria-label","Sourate à apprendre");
+    SURAHS.forEach((s,i)=>{const o=el("option",null,(i+1)+". "+s[0]+" ("+s[3]+" versets)");o.value=i+1;sel.append(o)});sel.value=pl?pl.s:typeof hzLast==="function"?hzLast().s:S.quran.s||67;f.append(sel);
     const r=el("div","rbar");r.append(el("span","label","Versets par jour"));[1,3,5,10].forEach(n=>{const b=el("button","chip",String(n));b.setAttribute("aria-pressed",n===planPer?"true":"false");b.onclick=()=>{planPer=n;const v=sel.value;renderPlan();$("plan-s").value=v};r.append(b)});
-    const go=el("button","btn","Commencer le parcours");go.onclick=()=>{S.learn.plan={s:+$("plan-s").value,per:planPer};save();renderPlan()};P.append(f,r,go)}
+    const go=el("button","btn","Commencer le parcours");go.onclick=()=>{S.learn.plan={s:+$("plan-s").value,per:planPer};planEdit=false;save();renderPlan()};P.append(f,r,go);if(pl){const x=el("button","btn ghost","Annuler");x.onclick=()=>{planEdit=false;renderPlan()};P.append(x)}}
   else{const N=SURAHS[pl.s-1][3],un=[];let learned=0,newToday=0;for(let v=1;v<=N;v++){const e=S.learn.v[pl.s+":"+v];if(e){learned++;if(e.first===k)newToday++}else un.push(v)}
     const bar=el("div","bar"),fill=el("i");fill.style.width=Math.round(learned/N*100)+"%";bar.append(fill);
-    P.append(el("b",null,pl.s+". "+SURAHS[pl.s-1][0]),bar,el("div","note",learned+" versets appris sur "+N+" · "+pl.per+" par jour"));
+    const tp=el("div","qtop"),ch=el("button","chip","Changer");ch.setAttribute("aria-label","Changer de sourate");ch.onclick=()=>{planPer=pl.per;planEdit=true;renderPlan()};tp.append(el("b",null,pl.s+". "+SURAHS[pl.s-1][0]),ch);P.append(tp,bar,el("div","note",learned+" versets appris sur "+N+" · "+pl.per+" par jour"));
     const btns=el("div","btns"),todo=un.slice(0,Math.max(0,pl.per-newToday));
     if(!un.length)P.append(el("div","note","Sourate entièrement parcourue. Choisissez la suivante quand vous voulez."));
     else if(todo.length){const b1=el("button","btn","Écouter les versets "+rangeTxt(todo)),b2=el("button","btn ghost","Les réciter");b1.onclick=()=>openLearn(pl.s,"suivi",todo);b2.onclick=()=>openLearn(pl.s,"reciter",todo);btns.append(b1,b2)}
     else{P.append(el("div","note","Objectif du jour atteint."));const b=el("button","btn ghost","Apprendre "+pl.per+" de plus");b.onclick=()=>openLearn(pl.s,"suivi",un.slice(0,pl.per));btns.append(b)}
-    P.append(btns);const ch=el("button","chip","Changer de sourate");ch.onclick=()=>{S.learn.plan=null;save();renderPlan()};P.append(ch)}
-  if(dueN){const s=ds[0],b=el("button","btn ghost","Réviser "+dueN+" verset"+(dueN>1?"s":"")+(ds.length>1?" (d'abord "+SURAHS[s-1][0]+")":""));b.onclick=()=>openLearn(s,"reciter",due[s]);P.append(b)}}
+    P.append(btns)}
+  const R=$("rev");R.textContent="";R.hidden=!dueN;
+  if(dueN){const s=ds[0],m=due[s].length,b=el("button","btn ghost","Réviser "+SURAHS[s-1][0]+" ("+m+" verset"+(m>1?"s":"")+")");b.onclick=()=>openLearn(s,"reciter",due[s]);
+    R.append(el("div","label","À réviser"),el("b",null,dueN+" verset"+(dueN>1?"s":"")+" déjà appris"+(ds.length>1?", dans "+ds.length+" sourates":"")),b)}}
 
 $("q-search").oninput=renderList;
-$("resume").onclick=()=>{rMode="lire";rFilter=null;openSurah(S.quran.s,S.quran.v)};
+$("resume").onclick=()=>{S.qtab="lire";rMode="lire";rFilter=null;openSurah(S.quran.s,S.quran.v)};
 $("back").onclick=()=>{lrnStop();cur=0;try{$("aud").pause()}catch(e){}$("q-read").hidden=true;$("q-list").hidden=false;renderList()};
 $("prev-s").onclick=()=>{rFilter=null;cur>1&&openSurah(cur-1,0)};$("next-s").onclick=()=>{rFilter=null;cur<114&&openSurah(cur+1,0)};
 document.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>{const k=b.dataset.show;S.quran[k]=S.quran[k]?0:1;
@@ -2265,14 +2288,14 @@ function renderCal(){const t=today(),h=hparts(t);renderFasts(t);
 /* ---------- retour à portée du pouce + geste retour du téléphone ---------- */
 function curView(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"prieres"}
 function backInfo(){const v=curView();
-  if(v==="coran"&&!$("q-read").hidden)return{t:"Sourates",f:()=>$("back").click()};
-  if(v==="apprendre")return typeof HZ!=="undefined"&&HZ.open?{t:"Iqra",f:()=>hzClose()}:{t:"Coran",f:()=>location.replace("#coran"),top:1};
+  if(v==="coran"&&!$("q-read").hidden)return{t:S.qtab==="app"?"Apprendre":"Sourates",f:()=>$("back").click()};
+  if(v==="apprendre")return typeof HZ!=="undefined"&&HZ.open?{t:"Iqra",f:()=>hzClose()}:{t:"Apprendre",f:()=>{S.qtab="app";location.replace("#coran");renderList()},top:1};
   if(v==="duas"&&dCat>=0)return{t:"Catégories",f:()=>$("d-back").click()};
   if(v==="histoires"&&hSel!=null)return{t:"Histoires",f:()=>{hSpeak(0);hSel=null;renderHist()}};
   if(v==="savoir"&&K.view!=="home")return{t:"Retour",f:()=>$("k-back").click()};
   if(UNDER_PLUS.includes(v))return{t:"Plus",f:()=>location.replace("#plus"),top:1};
   return null}
-function updBack(){rdSync();const b=backInfo();$("bbar").hidden=!b;if(!b)return;$("bbtn-t").textContent=b.t;
+function updBack(){rdSync();qTabs();const b=backInfo();$("bbar").hidden=!b;if(!b)return;$("bbtn-t").textContent=b.t;
   // un niveau ouvert = une entrée d'historique, pour que le geste retour le referme
   if(!b.top&&!(history.state&&history.state.sub))try{history.pushState({sub:1},"")}catch(e){}}
 function doBack(){const b=backInfo();if(!b)return;b.f();$("main").scrollTop=0;setTimeout(updBack,0)}
