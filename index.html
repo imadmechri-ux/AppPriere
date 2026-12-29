@@ -198,6 +198,16 @@ body.rd #qbar{bottom:calc(8px + env(safe-area-inset-bottom))}
 .day .f{height:4px;width:16px;border-radius:2px;background:transparent}
 .day .f.y{background:var(--gold)}
 .sum{color:var(--muted);font-size:14px;margin-top:10px}
+/* calendrier des jours jeûnés */
+.fcal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;min-height:334px;align-content:start}
+.fcal>span{text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding-bottom:2px}
+.fcal button{height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;touch-action:manipulation}
+.fcal button b{font-family:var(--f-display);font-size:16px}.fcal button small{font-size:11px;color:var(--muted)}
+.fcal button.now{border:2px solid var(--accent)}
+.fcal button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
+.fcal button[aria-pressed="true"] b,.fcal button[aria-pressed="true"] small{color:var(--surface)}
+.fcal button:disabled{opacity:.35}
+.fnav{display:flex;gap:8px;margin-top:10px}.fnav .btn{flex:1;min-height:50px}.fnav .btn:disabled{opacity:.35}
 .ev{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .ev:last-child{border-bottom:0}
 .ev .dt{flex:none;width:58px;text-align:center;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:6px 0}
@@ -395,9 +405,10 @@ body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + env(safe
     </div>
     <div class="kahf" hidden></div>
     <div class="card" style="padding:4px 14px 14px"><div class="rows" id="rows" style="padding:0"></div><button class="btn ghost allbtn" id="all"></button></div>
-    <div class="card switch">
-      <div><b>Jeûne</b><div class="note" id="fast-note">Marquer ce jour comme jeûné</div></div>
-      <button class="tog" id="fast" aria-pressed="false" aria-label="Jour de jeûne"></button>
+    <div class="card">
+      <div class="switch"><div><b>Jeûne</b><div class="note" id="fast-note">Marquer ce jour comme jeûné</div></div>
+      <button class="tog" id="fast" aria-pressed="false" aria-label="Jour de jeûne"></button></div>
+      <button class="btn ghost allbtn" id="fast-past" style="margin-top:12px">Marquer un jour passé oublié</button>
     </div>
     <div class="card">
       <div class="label">7 derniers jours</div>
@@ -819,6 +830,28 @@ function renderPrayers(){
   tick()}
 $("all").onclick=()=>{const x=entry(keyOf(sel),true),v=x.p.every(y=>y)?0:1;x.p=x.p.map(()=>v);save();renderPrayers()};
 $("fast").onclick=()=>{const x=entry(keyOf(sel),true);x.f=x.f?0:1;save();renderPrayers()};
+/* jours de jeûne passés : calendrier par mois, sans limite en arrière ; un toucher marque ou retire le jour */
+function fastSheet(){const sh=$("sheet"),bg=$("sheet-bg"),t0=today();let m=new Date(t0.getFullYear(),t0.getMonth(),1);
+  sh.textContent="";sh.append(el("div","grab"));
+  const h=el("h2"),hj=el("div","note"),g=el("div","fcal"),sm=el("div","sum"),nv=el("div","fnav");h.style.fontSize="22px";h.setAttribute("aria-live","polite");sm.setAttribute("aria-live","polite");
+  const pv=el("button","btn ghost","‹ Mois d'avant"),nx=el("button","btn ghost","Mois d'après ›"),ok=el("button","btn","Terminé");ok.style.cssText="width:100%;margin-top:8px";ok.onclick=adhClose;
+  const hm2=d=>{try{return new Intl.DateTimeFormat("fr-FR-u-ca-islamic-umalqura",{month:"long",year:"numeric"}).format(addDays(d,+S.hadj))}catch(e){return""}};
+  const count=()=>{const pre=keyOf(m).slice(0,8),ks=Object.keys(S.log).filter(k=>S.log[k].f),n=ks.filter(k=>k.startsWith(pre)).length;
+    sm.textContent=n+(n>1?" jours jeûnés":" jour jeûné")+" ce mois-ci · "+ks.length+" au total"+(saveOK?"":" · enregistrement indisponible ici")};
+  const draw=()=>{const last=new Date(m.getFullYear(),m.getMonth()+1,0),a=hm2(m),b=hm2(last);
+    h.textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(m).replace(/^./,c=>c.toUpperCase());
+    hj.textContent=a===b?a:a+" – "+b;g.textContent="";["L","M","M","J","V","S","D"].forEach(x=>g.append(el("span",null,x)));
+    for(let i=1;i<=last.getDate();i++){const d=new Date(m.getFullYear(),m.getMonth(),i),k=keyOf(d),hp=hparts(d),c=el("button",k===keyOf(t0)?"now":"");
+      if(i===1)c.style.gridColumnStart=(d.getDay()+6)%7+1;
+      c.append(el("b","num",i),el("small","num",hp?hp.d:""));c.disabled=d>t0;
+      c.setAttribute("aria-label",new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(d)+", jeûné");
+      c.setAttribute("aria-pressed",entry(k).f?"true":"false");
+      c.onclick=()=>{const x=entry(k,true);x.f=x.f?0:1;save();c.setAttribute("aria-pressed",x.f?"true":"false");count();renderPrayers()};g.append(c)}
+    nx.disabled=m.getFullYear()===t0.getFullYear()&&m.getMonth()===t0.getMonth();count()};
+  pv.onclick=()=>{m=new Date(m.getFullYear(),m.getMonth()-1,1);draw()};nx.onclick=()=>{m=new Date(m.getFullYear(),m.getMonth()+1,1);draw()};
+  nv.append(pv,nx);sh.append(h,hj,el("p","note","Touchez un jour pour le marquer comme jeûné. Touchez-le encore pour l'enlever. Le petit chiffre est le jour hégirien."),g,sm,nv,ok);
+  draw();bg.hidden=false;sh.scrollTop=0}
+$("fast-past").onclick=fastSheet;
 
 /* ---------- Qibla ---------- */
 function qibla(){const la=S.loc.lat*R,lo=S.loc.lng*R,kl=21.4225*R,ko=39.8262*R,dl=ko-lo;
