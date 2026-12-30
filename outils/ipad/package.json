@@ -1,0 +1,1 @@
+{"private":true,"description":"Fabrique la version iPad ancien (iOS 9) de Rahim : npm i && node build.js","dependencies":{"acorn":"^8.14.0","@babel/core":"^7.26.0","@babel/preset-env":"^7.26.0","core-js":"3.39.0","esbuild":"^0.24.0","postcss":"^8.4.0","whatwg-fetch":"3.6.20"}}
