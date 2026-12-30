@@ -118,15 +118,19 @@ export function analyser(html) {
 // Annonces officielles de longue durée que ratpstatus.fr écarte (relevées dans l'appli Île-de-France Mobilités), avec date de fin.
 const ANNONCES = [{ fin: parisEpoch(2, 1, 2027, 1, 0, 0), texte: "Offre réduite jusqu'au 1er janvier : certains trains ne circulent pas." }];
 export const annonces = (t = Date.now() / 1000) => ANNONCES.filter((a) => a.fin > t).map((a) => a.texte);
-let memo = null, panne = 0;
-export async function rera() {
-  if (memo && Date.now() - memo.t < 60000) return memo.d;
-  if (Date.now() - panne < 60000) throw new Error("source"); // source en panne : une seule tentative par minute
-  panne = Date.now();
+let memo = null, panne = 0, enCours = null;
+async function relever() {
   const r = await fetch(PAGE, { headers: { "user-agent": "ecran-maison (usage familial)" }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("source");
-  const d = { ...analyser(await r.text()), infos: annonces() };
-  panne = 0;
-  memo = { t: Date.now(), d };
-  return d;
+  return analyser(await r.text());
+}
+export async function rera() {
+  const t = Date.now();
+  if (memo && t - memo.t < 60000) return { ...memo.d, infos: annonces() };
+  // Un seul relevé à la fois (les demandes simultanées l'attendent) ; en cas de panne, un seul essai par minute.
+  if (!enCours && t - panne >= 60000) enCours = relever().then((d) => { memo = { t: Date.now(), d }; panne = 0; }, () => { panne = Date.now(); }).finally(() => { enCours = null; });
+  if (enCours) await enCours;
+  // En panne, on rend le dernier relevé avec son heure : la page n'affiche rien de plus vieux que 20 minutes.
+  if (!memo || Date.now() - memo.t > 1200000) throw new Error("source");
+  return { ...memo.d, infos: annonces() };
 }
