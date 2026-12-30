@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- Fabriqué par outils/ipad/build.js à partir de outils/ipad/modele.html -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahim iPad</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rahim">
+<link rel="apple-touch-icon" href="rahim-icon-180.png">
+<style>
+@font-face{font-family:"Amiri Rahim";src:url("ipad/amiri.woff") format("woff")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f2f5f1;color:#14302a;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:19px;line-height:1.45;-webkit-text-size-adjust:100%}
+#page{max-width:820px;margin:0 auto;padding:20px 24px 60px}
+.b{display:inline-block;min-height:48px;line-height:46px;padding:0 18px;border:1px solid #c9d6cf;border-radius:12px;background:#fff;color:#14302a;font-size:18px;text-align:center;cursor:pointer;-webkit-user-select:none}
+.b.on{background:#0c6b5b;border-color:#0c6b5b;color:#fff}
+#onglets{overflow:hidden;margin-bottom:22px}
+#onglets .b{float:left;width:49%;height:56px;line-height:54px;font-size:21px;font-weight:600}#onglets .b+.b{float:right}
+#date{font-size:27px;font-weight:700}#hij{color:#8a6012;font-size:19px;margin-bottom:16px}
+#proch{background:#0c6b5b;color:#fff;border-radius:14px;padding:16px 22px;margin-bottom:16px;overflow:hidden}
+#proch .d{float:right;text-align:right;font-size:28px;line-height:38px;margin-top:20px}#proch span{display:block;font-size:17px}#proch b{font-size:36px;line-height:1.25}
+.carte{background:#fff;border:1px solid #d9e2dc;border-radius:14px;padding:4px 22px}
+.l{overflow:hidden;border-bottom:1px solid #d9e2dc;padding:13px 0;font-size:23px}.l:last-child{border:0}.l b{float:right;font-weight:600}
+.l.g{color:#5c736c;font-size:19px}.l.on{color:#0c6b5b;font-weight:700}
+.n{color:#5c736c;font-size:16px;margin:14px 0}
+h1{font-size:30px;margin-bottom:14px}
+#liste{overflow:hidden}
+.s{float:left;width:49%;margin:0 2% 10px 0;background:#fff;border:1px solid #d9e2dc;border-radius:12px;padding:10px 16px;height:74px;overflow:hidden;cursor:pointer}.s:nth-child(2n){margin-right:0}
+.s b{display:block;font-size:19px}.s span{font-size:15px;color:#5c736c}
+.barre{margin:0 0 14px}.barre .b{margin:0 8px 8px 0}
+.v{border-bottom:1px solid #d9e2dc;padding:18px 0}.v i{font-style:normal;color:#5c736c;font-size:16px}
+.v .a{font-family:"Amiri Rahim","Geeza Pro",serif;direction:rtl;text-align:right;font-size:36px;line-height:2}
+.v .p{font-style:italic;color:#4a625b;margin:4px 0 8px}
+.t1 .a{font-size:44px}.t1 .p,.t1 .f{font-size:23px}.t2 .a{font-size:54px}.t2 .p,.t2 .f{font-size:28px}
+.xp .p{display:none}.xf .f{display:none}
+.c{display:none}
+#err{display:none;background:#fbe9e5;color:#8c2b1c;border-radius:12px;padding:14px 18px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div id="page">
+<div id="err"></div>
+<div id="onglets"><div class="b on" id="o1" role="button">Prières</div><div class="b" id="o2" role="button">Coran</div></div>
+<div id="prieres">
+<div id="date"></div><div id="hij"></div>
+<div id="proch"><div class="d" id="dans"></div><span>Prochaine prière</span><b id="pn"></b></div>
+<div class="carte" id="cinq"></div>
+<p class="n">Horaires pour Sartrouville, même calcul que Rahim : début du jeûne 18°, Fajr 15°, Isha 18°, Asr standard.</p>
+</div>
+<div id="coran" class="c">
+<div id="choix"><h1>Coran</h1><div class="barre" id="reprise"></div><div id="liste"></div>
+<p class="n">Texte : quran-json (QuranEnc), traduction de M. Hamidullah (Tanzil). Les noms arabes des prophètes entre crochets sont ajoutés par Rahim. Police Amiri (licence OFL).</p></div>
+<div id="lecture" class="c">
+<div class="barre"><div class="b" id="retour" role="button">‹ Sourates</div><div class="b" id="bp" role="button">Phonétique</div><div class="b" id="bf" role="button">Français</div><div class="b" id="taille" role="button">Taille du texte</div></div>
+<h1 id="titre"></h1><div id="versets"></div><div class="barre" id="suite" style="margin-top:18px"></div>
+</div>
+</div>
+</div>
+<script>
+var S=__SOURATES__,HM=__HMOIS__,HU=__UQ__,H0=__UQ0__;
+function $(i){return document.getElementById(i)}
+function msg(t){$('err').style.display=t?'block':'none';$('err').innerHTML='';if(t)$('err').appendChild(document.createTextNode(t))}
+window.onerror=function(m,u,l){msg('Erreur : '+m+' (ligne '+l+'). Envoyez une photo de ce message.')};
+var J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+var MEM={s:0,p:0,t:0,xp:0,xf:0};
+try{var m0=JSON.parse(localStorage.getItem('rahim-ipad')||'{}');for(var k0 in MEM)if(typeof m0[k0]==='number')MEM[k0]=m0[k0]}catch(e){}
+function garde(){try{localStorage.setItem('rahim-ipad',JSON.stringify(MEM))}catch(e){}}
+/* horaires : formules de Rahim */
+var LAT=48.9372,LNG=2.1594,R=Math.PI/180;
+function ds(x){return Math.sin(x*R)}function dc(x){return Math.cos(x*R)}function dt(x){return Math.tan(x*R)}
+function fix(a,b){a=a-b*Math.floor(a/b);return a<0?a+b:a}
+function julian(y,m,d){if(m<=2){y--;m+=12}var A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sun(jd){var D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*ds(g)+.02*ds(2*g),360),e=23.439-36e-8*D,RA=fix(Math.atan2(dc(e)*ds(L),dc(L))/R,360)/15;return{decl:Math.asin(ds(e)*ds(L))/R,eqt:q/15-fix(RA,24)}}
+function horaires(date){
+ var y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate(),jd=julian(y,m,d)-LNG/360;
+ function mid(t){return fix(12-sun(jd+t).eqt,24)}
+ function sat(a,t,dir){var de=sun(jd+t).decl,x=(-ds(a)-ds(de)*ds(LAT))/(dc(de)*dc(LAT));return mid(t)+dir*Math.acos(x)/R/15}
+ var sr=sat(.833,.25,-1),ss=sat(.833,.75,1),dh=mid(.5),aa=-Math.atan(1/(1+dt(Math.abs(LAT-sun(jd+13/24).decl))))/R,
+ fj=sat(15,5/24,-1),as=sat(aa,13/24,1),is=sat(18,.75,1),im=sat(18,5/24,-1),n=fix(sr-ss,24),pf=n*15/60,pi=n*18/60;
+ if(isNaN(fj)||sr-fj>pf)fj=sr-pf;if(isNaN(is)||is-ss>pi)is=ss+pi;if(isNaN(im)||sr-im>pi)im=sr-pi;
+ var base=Date.UTC(y,m-1,d);function D(h){return new Date(Math.round((base+(h-LNG/15)*36e5)/6e4)*6e4)}
+ return[D(im),D(fj),D(sr),D(dh+1/60),D(as),D(ss),D(is)]}
+var N=['Début du jeûne','Fajr','Lever du soleil','Dhuhr','Asr','Maghrib','Isha'],PRI=[1,3,4,5,6];
+function p2(n){return(n<10?'0':'')+n}
+function hm(d){return p2(d.getHours())+':'+p2(d.getMinutes())}
+function hegire(d){var n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),i=HU.length-2;while(i>=0&&HU[i]>n)i--;return i<0||n>=HU[i+1]?'':(n-HU[i]+1)+' '+HM[i%12]+' '+(H0+Math.floor(i/12))}
+var dernier='';
+function minute(){var now=new Date(),cle=now.getDate()+hm(now);if(cle===dernier)return;dernier=cle;
+ var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()),t=horaires(d),q=-1,at,i,h='';
+ for(i=0;i<5;i++)if(t[PRI[i]]>now){q=PRI[i];at=t[q];break}
+ if(q<0){q=1;at=horaires(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))[1]}
+ for(i=0;i<7;i++)h+='<div class="l'+(i===0||i===2?' g':'')+(i===q?' on':'')+'"><b>'+hm(t[i])+'</b>'+N[i]+'</div>';
+ $('cinq').innerHTML=h;$('date').innerHTML=J[now.getDay()]+' '+now.getDate()+' '+M[now.getMonth()];$('hij').innerHTML=hegire(d);
+ var mn=Math.ceil((at-now)/6e4),H=Math.floor(mn/60);$('pn').innerHTML=N[q]+' à '+hm(at);$('dans').innerHTML='dans '+(H?H+' h '+p2(mn%60):mn+' min')}
+minute();setInterval(minute,5000);
+/* Coran : une sourate à la fois, 15 versets par page */
+var PAR=15,texte=null,lu=0;
+function onglet(c){$('prieres').style.display=c?'none':'block';$('coran').style.display=c?'block':'none';$('o1').className=c?'b':'b on';$('o2').className=c?'b on':'b';if(c&&!lu)liste();window.scrollTo(0,0)}
+function bouton(p,t,f){var b=document.createElement('div');b.className='b';b.setAttribute('role','button');b.appendChild(document.createTextNode(t));b.onclick=f;p.appendChild(b)}
+function liste(){lu=0;msg('');$('lecture').style.display='none';$('choix').style.display='block';
+ var L=$('liste'),h='',i;if(!L.firstChild){for(i=0;i<114;i++)h+='<div class="s" role="button" data-n="'+(i+1)+'"><b>'+(i+1)+'. '+S[i][0]+'</b><span>'+S[i][1]+' · '+S[i][2]+' versets</span></div>';L.innerHTML=h}
+ $('reprise').innerHTML='';if(MEM.s)bouton($('reprise'),'Reprendre : '+S[MEM.s-1][0]+', verset '+(MEM.p*PAR+1),function(){ouvre(MEM.s,MEM.p)})}
+$('liste').onclick=function(e){var x=e.target;while(x&&x!==this){if(x.getAttribute('data-n')){ouvre(+x.getAttribute('data-n'),0);return}x=x.parentNode}};
+function ouvre(n,p){lu=n;msg('');$('choix').style.display='none';$('lecture').style.display='block';$('titre').innerHTML=n+'. '+S[n-1][0];$('versets').innerHTML='<p class="n">Chargement…</p>';$('suite').innerHTML='';window.scrollTo(0,0);
+ var x=new XMLHttpRequest();x.open('GET','ipad/s/'+n+'.json');
+ x.onload=function(){if(lu!==n)return;try{texte=JSON.parse(x.responseText)}catch(e){rate();return}page(p)};x.onerror=function(){if(lu===n)rate()};x.send()}
+function rate(){$('versets').innerHTML='';msg('Le texte ne se charge pas. Vérifiez le Wi-Fi, puis rouvrez la sourate.')}
+function page(p){var n=lu,h='',i,v,max=Math.ceil(texte.length/PAR);if(p>=max)p=0;
+ for(i=p*PAR;i<texte.length&&i<(p+1)*PAR;i++){v=texte[i];h+='<div class="v"><i>'+n+':'+(i+1)+'</i><div class="a" lang="ar">'+v[0]+'</div><div class="p">'+v[1]+'</div><div class="f">'+v[2]+'</div></div>'}
+ $('versets').innerHTML=h;MEM.s=n;MEM.p=p;garde();var U=$('suite');U.innerHTML='';
+ if(p>0)bouton(U,'‹ Versets précédents',function(){page(p-1)});
+ if(p<max-1)bouton(U,'Versets suivants ›',function(){page(p+1)});else if(n<114)bouton(U,'Sourate suivante ›',function(){ouvre(n+1,0)});
+ bouton(U,'Sourates',function(){liste();window.scrollTo(0,0)});window.scrollTo(0,0)}
+function vue(){$('versets').className='t'+MEM.t+(MEM.xp?' xp':'')+(MEM.xf?' xf':'');$('bp').className=MEM.xp?'b':'b on';$('bf').className=MEM.xf?'b':'b on'}
+$('bp').onclick=function(){MEM.xp=MEM.xp?0:1;garde();vue()};$('bf').onclick=function(){MEM.xf=MEM.xf?0:1;garde();vue()};
+$('taille').onclick=function(){MEM.t=(MEM.t+1)%3;garde();vue()};$('retour').onclick=function(){liste();window.scrollTo(0,0)};
+$('o1').onclick=function(){onglet(0)};$('o2').onclick=function(){onglet(1)};vue();
+</script>
+</body>
+</html>

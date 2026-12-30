@@ -1,765 +1,122 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<!-- Fichier fabriqué par outils/ipad/build.js : ne pas modifier à la main -->
+<!-- Fabriqué par outils/ipad/build.js à partir de outils/ipad/modele.html -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rahim</title>
+<title>Rahim iPad</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0C6B5B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rahim">
 <link rel="apple-touch-icon" href="rahim-icon-180.png">
 <style>
-@font-face{font-family:"Figtree";font-weight:400;src:url("ipad/fonts/figtree-400.woff") format("woff")}
-@font-face{font-family:"Figtree";font-weight:500;src:url("ipad/fonts/figtree-500.woff") format("woff")}
-@font-face{font-family:"Figtree";font-weight:600;src:url("ipad/fonts/figtree-600.woff") format("woff")}
-@font-face{font-family:"Bricolage Grotesque";font-weight:500;src:url("ipad/fonts/bricolage-500.woff") format("woff")}
-@font-face{font-family:"Bricolage Grotesque";font-weight:700;src:url("ipad/fonts/bricolage-700.woff") format("woff")}
-@font-face{font-family:"Amiri Local";font-weight:400;src:url("ipad/fonts/amiri-400.woff") format("woff")}
-x-button{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none}
-[hidden]{display:none!important}
-x-button[disabled]{pointer-events:none}
-main,.sheet,.hscroll{-webkit-overflow-scrolling:touch}
-main{min-height:0}
-nav,header,#bbar,#qsw{-webkit-flex:none;flex:none}
-input,select,textarea{-webkit-appearance:none;border-radius:12px}
-#qsw svg{margin-right:8px}
-input[type=range]{-webkit-appearance:slider-horizontal}input[type=checkbox]{-webkit-appearance:checkbox}
-
-/* Layout: one-screen app. Header (date + city), scrolling view, bottom tab bar. */
-:root{
-  --bg:#F2F5F1; --surface:#FFFFFF; --ink:#14302A; --muted:#5C736C; --line:#D9E2DC;
-  --accent:#0C6B5B; --accent-ink:#FFFFFF; --accent-soft:#DDEDE7; --gold:#A8771C; --danger:#B3402E;
-  --f-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
-  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-ar:"Amiri Local","Amiri","Scheherazade New","Traditional Arabic",serif;
-  color-scheme:light;
-}
-:root[data-theme="dark"]{
-  --bg:#0E1917; --surface:#172522; --ink:#E4EEE9; --muted:#8FA59D; --line:#294039;
-  --accent:#56C7AC; --accent-ink:#082019; --accent-soft:#1D3A33; --gold:#E2B55B; --danger:#F08A76;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:18.4px;line-height:1.45;
-  display:-webkit-flex;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
-x-button,select,input,textarea{font:inherit;color:inherit}
-x-button{cursor:pointer}
-input:focus{outline:2px solid var(--gold);outline-offset:2px}
-h1,h2{font-family:var(--f-display);margin:0;text-wrap:balance}
-.num{font-variant-numeric:tabular-nums}
-
-header{padding:calc(14px + 0px) 16px 10px;display:-webkit-flex;display:flex;justify-content:space-between;align-items:flex-end;
-  max-width:720px;width:100%;margin:0 auto}
-
-header>*+*{margin-left:12px}
-header .greg{font-family:var(--f-display);font-weight:700;font-size:23px;line-height:1.15}
-header .hij{color:var(--gold);font-weight:600;font-size:16.1px}
-.citybtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:16.1px;
-  font-weight:500;white-space:nowrap;max-width:45vw;color:var(--ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis}
-
-main{flex:1;overflow-y:auto;padding:4px 16px 20px}
-.view{display:none;max-width:720px;margin:0 auto;flex-direction:column}
-.view>*+*{margin-top:14px}
-.view.on{display:-webkit-flex;display:flex}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
-.label{font-size:13.8px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-
-nav{display:-webkit-flex;display:flex;border-top:1px solid var(--line);background:var(--surface);padding:4px 6px calc(14px + 0px)}
-nav a{flex:1;display:-webkit-flex;display:flex;flex-direction:column;align-items:center;padding:8px 2px 10px;font-size:15px;min-height:58px;
-  font-weight:500;color:var(--muted);text-decoration:none}
-nav a>*+*{margin-top:3px}
-nav a svg{width:60px;height:32px;padding:4px 18px;box-sizing:border-box;border-radius:999px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-nav a.on{color:var(--accent);font-weight:700}
-nav a.on svg{background:var(--accent-soft)}
-#bbar{border-top:1px solid var(--line);background:var(--surface);padding:8px 12px 0}
-#bbar[hidden]{display:none}
-#bbar x-button{width:100%;max-width:720px;margin:0 auto;display:-webkit-flex;display:flex;align-items:center;min-height:50px;padding:0 18px;
-  border:0;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:18.4px;text-align:left}
-#bbar x-button>*+*{margin-left:10px}
-#bbar x-button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#back,#d-back,#k-back{display:none!important}
-#v-plus.on{min-height:100%;justify-content:flex-end}
-.tiles{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap}
-.tiles>*{width:calc(49.990% - 6.00px);flex:none;margin-right:12px;margin-bottom:12px}
-.tiles>*:nth-child(2n){margin-right:0}
-.tile{display:-webkit-flex;display:flex;flex-direction:column;justify-content:space-between;min-height:128px;padding:16px;border-radius:18px;
-  background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none}
-.tile>*+*{margin-top:14px}
-.tile svg{width:34px;height:34px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tile b{display:block;font-family:var(--f-display);font-size:21.8px}
-.tile span{color:var(--muted);font-size:15px}
-.chip.pal{display:inline-flex;align-items:center}
-.chip.pal>*+*{margin-left:8px}.chip.pal .sw{display:inline-flex}.chip.pal .sw i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--surface);margin-left:-4px}.chip.pal .sw i:first-child{margin-left:0}.chip.pal[aria-pressed="true"] .sw i{border-color:var(--accent-ink)}
-.hscroll{display:-webkit-flex;display:flex;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.hscroll>*+*{margin-left:8px}
-.hscroll::-webkit-scrollbar{display:none}
-.hscroll .chip{flex:none;white-space:nowrap}
-
-/* Prières */
-.next{background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:16px;display:-webkit-flex;display:flex;
-  justify-content:space-between;align-items:center}
-.next>*+*{margin-left:12px}
-.next .lbl{font-size:13.8px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-weight:600}
-.next .name{font-family:var(--f-display);font-weight:700;font-size:34.5px;line-height:1.1}
-.next .cd{font-family:var(--f-display);font-size:29.9px;font-weight:500;text-align:right}
-.next .at{font-size:16.1px;opacity:.85;text-align:right}
-.rows{padding:4px 14px}
-.row{display:-webkit-flex;display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
-.row>*+*{margin-left:12px}
-.row:last-child{border-bottom:0}
-.row .n{flex:1;font-weight:600}
-.row .n small{display:block;font-weight:400;color:var(--muted);font-size:15px}
-.row .t{font-family:var(--f-display);font-size:21.8px;font-weight:500}
-.row.cur .n,.row.cur .t{color:var(--accent)}
-.row.sun .n,.row.sun .t{color:var(--muted);font-weight:400}
-#qbar{position:fixed;left:12px;right:12px;bottom:calc(146px + 0px);z-index:40;max-width:720px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:6px 10px 8px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
-#qbar[hidden]{display:none}
-#qbar .qt{text-align:center;font-size:13.8px;color:var(--muted);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#qbar .qb{display:-webkit-flex;display:flex;align-items:center;justify-content:space-between}
-#qbar x-button{width:50px;height:50px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:-webkit-flex;display:flex;align-items:center;justify-content:center;padding:0}
-#qbar x-button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#qbar x-button:active{background:var(--accent-soft)}
-#qbar .qmain{width:62px;height:62px;background:var(--accent);color:var(--accent-ink)}
-#qbar .qmain svg{fill:currentColor;stroke:none;width:26px;height:26px}
-body.qbar-on #verses{padding-bottom:110px}
-/* Lecture plein écran (Coran) : les bandeaux flottent au-dessus du texte et s'effacent sans le déplacer */
-body.rd header,body.rd #bbar,body.rd nav{position:fixed;left:0;right:0;z-index:30}
-body.rd header{top:0;max-width:none;background:var(--bg);padding-left:16px;padding-right:16px}
-body.rd nav{bottom:0}body.rd #bbar{bottom:var(--nvh,0px)}
-body.rd main{margin-top:0px;padding-top:var(--hdh,70px);padding-bottom:calc(var(--nvh,0px) + var(--bbh,0px) + var(--hzh,0px) + 40px)}
-body.rd #hzp{position:fixed;left:0;right:0;bottom:var(--bbh,0px);z-index:30}
-body.rd header,body.rd #bbar,body.rd nav,body.rd #hzp,body.rd #qbar{transition:transform .28s ease,opacity .28s ease,visibility 0s}
-body.rd.rd-in header,body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #hzp,body.rd.rd-hide #qbar,body.rd.qbar-on #bbar,body.rd.qbar-on nav{visibility:hidden;pointer-events:none;transition:transform .28s ease,opacity .28s ease,visibility 0s .28s}
-body.rd.rd-in header{transform:translateY(-100%)}
-body.rd.rd-hide #bbar,body.rd.rd-hide nav,body.rd.rd-hide #hzp,body.rd.rd-hide #qbar,body.rd.qbar-on #bbar,body.rd.qbar-on nav{transform:translateY(300px);opacity:0}
-/* panneau du haut : descend quand on remonte franchement dans le texte */
-#rtop{position:fixed;top:0;left:0;right:0;z-index:31;display:-webkit-flex;display:flex;align-items:center;padding:calc(6px + 0px) 12px 8px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translateY(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
-#rtop>*+*{margin-left:8px}
-body.rd.rd-in.rd-tp #rtop{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
-#rtop x-button{min-height:46px;padding:0 14px 0 8px;border:0;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:17.3px;display:-webkit-flex;display:flex;align-items:center;flex:none}
-#rtop x-button>*+*{margin-left:6px}
-#rtop svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#rtop span{flex:1;min-width:0;text-align:center;font-size:15px;color:var(--muted);line-height:1.3}
-/* lecteur compact : seul en bas pendant une écoute, avec le retour aux sourates */
-body.rd #qbar{bottom:calc(8px + 0px)}
-#qbar .qh{display:-webkit-flex;display:flex;align-items:center}
-#qbar .qh>*+*{margin-left:6px}#qbar .qh .qt{flex:1;margin:0}
-#qbar .qh #qb-back{width:auto;height:34px;border-radius:10px;display:-webkit-flex;display:flex;align-items:center;padding:0 8px 0 2px;color:var(--accent);font-weight:700;font-size:16.1px;flex:0 0 88px}
-#qbar .qh #qb-back>*+*{margin-left:3px}#qbar .qh #qb-back svg{width:18px;height:18px}#qbar .qh i{flex:0 0 88px}
-/* phonétique sous chaque ligne arabe, pour le verset écouté */
-.verse.il .p{display:none}
-.verse .a .pl{direction:ltr;text-align:left;font-family:var(--f-body);font-style:italic;font-size:calc(17.3px * var(--qs,1));line-height:1.4;color:var(--ink);opacity:.92;margin:-2px 0 13px}
-#hz-ses.iso .a .pl{text-align:center}
-.pl .pw{border-radius:5px;padding:0 1px}.pl .pw.on{background:var(--gold);color:var(--surface)}
-.dua.act{box-shadow:0 0 0 2px var(--accent)}
-.dz-row{display:-webkit-flex;display:flex;align-items:center}
-.dz-row>*+*{margin-left:10px}.dz-row b{flex:1}.dz-row input[type=time]{width:auto;min-width:110px}
-#v-duas,#v-tasbih{touch-action:manipulation}
-.kahf{background:var(--accent-soft);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:-webkit-flex;display:flex;flex-direction:column}
-.kahf>*+*{margin-top:10px}
-.kahf[hidden]{display:none}.kbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.kbar i{display:block;height:100%;background:var(--accent);border-radius:4px}
-.kchk{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;color:transparent;display:-webkit-flex;display:flex;align-items:center;justify-content:center;padding:0;margin-left:8px;flex:none}
-.kchk svg{width:18px;height:18px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.kchk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.vh .mk{margin-left:auto}.kahf .kt{display:-webkit-flex;display:flex;align-items:center}.kahf .kt>*+*{margin-left:12px}.kahf .ka{font-family:var(--f-ar);font-size:29.9px;color:var(--accent);line-height:1.2}
-.kahf b{display:block;font-size:19.5px}.kahf .btns{display:-webkit-flex;display:flex}.kahf .btns>*+*{margin-left:8px}.kahf .btns .btn{flex:1}
-.exp p{margin:6px 0;line-height:1.65}.exp .label{margin-top:12px}.exp .pt{position:relative;padding-left:16px;margin:6px 0;line-height:1.6}.exp .pt::before{content:"";position:absolute;left:2px;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--gold)}
-.mk.cv{color:var(--accent);font-weight:600}
-.vh{justify-content:flex-end}
-.vh>*+*{margin-left:14px}.vh>:first-child{margin-right:auto}
-.hrow{display:-webkit-flex;display:flex;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.hrow>*+*{margin-left:10px}.hrow>div{flex:1}.hrow b{display:block;font-family:var(--f-display);font-size:20.7px}.hrow span{color:var(--muted);font-size:15px}
-.hck{font-style:normal;color:var(--accent);font-weight:700;min-width:20px;text-align:center;white-space:nowrap}
-.hcnt{display:-webkit-flex;display:flex;align-items:center}
-.hcnt>*+*{margin-left:8px}.hcnt>div{flex:1}.hcnt b{display:block;font-size:19.5px}.hcnt span{color:var(--muted);font-size:15px}.hcnt .chip{min-width:48px}
-.hist h2{font-size:1.5em;margin:4px 0 10px}.hist p{line-height:1.75;margin:0 0 .9em}.hbox p{margin:6px 0 0;line-height:1.6}
-.stgrid{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap}
-.stgrid>*{width:calc(49.990% - 5.00px);flex:none;margin-right:10px;margin-bottom:10px}
-.stgrid>*:nth-child(2n){margin-right:0}.sttile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}.sttile b{display:block;font-size:27.6px;font-family:var(--f-display)}.sttile span{display:block;font-size:15px;color:var(--muted)}.sttile small{font-size:13.8px;color:var(--muted)}
-.strow{display:-webkit-flex;display:flex;align-items:center;margin:8px 0}
-.strow>*+*{margin-left:10px}.strow>span{flex:0 0 auto;min-width:74px}.strow>b{margin-left:auto;font-variant-numeric:tabular-nums}.sttrack{flex:1;height:10px;border-radius:5px;background:var(--accent-soft,var(--line));overflow:hidden}.sttrack i{display:block;height:100%;background:var(--accent);border-radius:5px}
-.seg{display:-webkit-flex;display:flex;margin-top:6px}
-.seg>*+*{margin-left:6px}.seg x-button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}.seg x-button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
-.qrbox{width:230px;margin:14px auto 6px;padding:10px;background:#fff;border-radius:16px;box-shadow:0 0 0 1px var(--line)}.qrbox svg{display:block}
-.qrurl{text-align:center;color:var(--muted);font-size:16.1px;margin-bottom:14px}
-.howto{margin-top:12px}.howto summary{font-weight:600;cursor:pointer}.howto p{margin:8px 0 0;line-height:1.55}
-.toast{position:fixed;left:50%;bottom:calc(110px + 0px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:99;animation:tfade 1.8s ease forwards}@keyframes tfade{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
-.bkcode{background:var(--accent-soft);border-radius:14px;padding:12px;text-align:center}.bkcode b{display:block;font-size:29.9px;letter-spacing:.08em;margin-top:4px;color:var(--ink)}
-.bell{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:-webkit-flex;display:flex;align-items:center;justify-content:center;flex:none;padding:0;color:var(--muted)}
-.bell svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.bell.on{color:var(--accent)}
-#sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.42);z-index:50;display:-webkit-flex;display:flex;align-items:flex-end;justify-content:center}
-#sheet-bg[hidden]{display:none}
-.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + 0px);max-height:88vh;overflow:auto}
-.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
-.opt{display:-webkit-flex;display:flex;align-items:center;width:100%;min-height:58px;padding:8px 12px;margin:6px 0;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
-.opt>*+*{margin-left:12px}
-.opt[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.opt .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;box-sizing:border-box}
-.opt[aria-checked="true"] .rd{border:6px solid var(--accent)}
-.opt .tx{flex:1}.opt .tx b{display:block;font-size:18.4px}.opt .tx span{font-size:15px;color:var(--muted)}
-.play{width:42px;height:42px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--accent);display:-webkit-flex;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
-.play svg{width:18px;height:18px;fill:currentColor}
-#adh-bar{position:fixed;left:12px;right:12px;top:calc(10px + 0px);z-index:60;max-width:720px;margin:0 auto;background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:12px 14px;display:-webkit-flex;display:flex;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-#adh-bar>*+*{margin-left:12px}
-#adh-bar[hidden]{display:none}
-#adh-bar .tx{flex:1}#adh-bar b{display:block;font-size:19.5px}
-#adh-bar x-button{border:0;border-radius:999px;padding:10px 16px;background:var(--accent-ink);color:var(--accent);font-weight:700}
-.chk{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;display:-webkit-flex;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
-.chk svg{width:18px;height:18px;stroke:var(--accent-ink);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.chk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
-.chk[aria-pressed="true"] svg{opacity:1}
-.spacer{width:34px;flex:none}
-.allbtn{display:block;width:100%;margin-top:6px;min-height:46px}
-.switch{display:-webkit-flex;display:flex;align-items:center;justify-content:space-between}
-.switch>*+*{margin-left:12px}
-.tog{width:52px;height:30px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);position:relative;flex:none;padding:0}
-.tog::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--muted);transition:transform .15s}
-.tog[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
-.tog[aria-pressed="true"]::after{transform:translateX(22px);background:var(--surface)}
-.week{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap;margin-top:10px}
-.week>*{width:calc(14.276% - 5.14px);flex:none;margin-right:6px;margin-bottom:6px}
-.week>*:nth-child(7n){margin-right:0}
-.day{border:1px solid var(--line);background:transparent;border-radius:12px;padding:7px 0 6px;display:-webkit-flex;display:flex;flex-direction:column;
-  align-items:center;font-size:13.8px;color:var(--muted)}
-.day>*+*{margin-top:4px}
-.day b{font-family:var(--f-display);font-size:17.3px;color:var(--ink)}
-.day.sel{border-color:var(--accent);background:var(--accent-soft)}
-.pips{display:-webkit-flex;display:flex}
-.pips>*+*{margin-left:2px}
-.pips i{width:5px;height:5px;border-radius:50%;background:var(--line)}
-.pips i.d{background:var(--accent)}
-.day .f{height:4px;width:16px;border-radius:2px;background:transparent}
-.day .f.y{background:var(--gold)}
-.sum{color:var(--muted);font-size:16.1px;margin-top:10px}
-/* calendrier des jours jeûnés */
-.fcal{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap;margin-top:10px;min-height:334px;align-content:start}
-.fcal>*{width:calc(14.276% - 4.29px);flex:none;margin-right:5px;margin-bottom:5px}
-.fcal>*:nth-child(7n){margin-right:0}
-.fcal>span{text-align:center;font-size:13.8px;color:var(--muted);font-weight:600;padding-bottom:2px}
-.fcal x-button{height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0;display:-webkit-flex;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;touch-action:manipulation}
-.fcal x-button b{font-family:var(--f-display);font-size:18.4px}.fcal x-button small{font-size:12.6px;color:var(--muted)}
-.fcal x-button.now{border:2px solid var(--accent)}
-.fcal x-button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
-.fcal x-button[aria-pressed="true"] b,.fcal x-button[aria-pressed="true"] small{color:var(--surface)}
-.fcal x-button[disabled]{opacity:.35}
-.fnav{display:-webkit-flex;display:flex;margin-top:10px}
-.fnav>*+*{margin-left:8px}.fnav .btn{flex:1;min-height:50px}.fnav .btn[disabled]{opacity:.35}
-.ev{display:-webkit-flex;display:flex;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
-.ev>*+*{margin-left:12px}
-.ev:last-child{border-bottom:0}
-.ev .dt{flex:none;width:58px;text-align:center;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:6px 0}
-.ev .dt b{display:block;font-family:var(--f-display);font-size:25.3px;line-height:1.1}
-.ev .dt span{font-size:13.8px;color:var(--muted);text-transform:uppercase}
-.ev .tx{flex:1;min-width:0}
-.ev .tx b{display:block;font-size:18.4px}
-.ev .tx .h{color:var(--accent);font-size:15px;font-weight:600;margin:2px 0 4px}
-.ev .tx p{margin:0;color:var(--muted);font-size:16.1px;line-height:1.4}
-.ev.big .dt{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.ev.big .dt span{color:var(--accent-ink);opacity:.85}
-.ev .in{font-size:15px;color:var(--gold);font-weight:600;white-space:nowrap}
-
-/* Qibla */
-.dialwrap{display:-webkit-flex;display:flex;flex-direction:column;align-items:center}
-.dialwrap>*+*{margin-top:10px}
-#dial{width:300px;height:auto}
-.big{font-family:var(--f-display);font-weight:700;font-size:46px;line-height:1}
-.center{text-align:center}
-.note{color:var(--muted);font-size:16.1px}
-
-/* Coran */
-.search{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
-.slist{padding:0 14px}
-.sitem{display:-webkit-flex;display:flex;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);
-  padding:11px 0;text-align:left}
-.sitem>*+*{margin-left:12px}
-.sitem:last-child{border-bottom:0}
-.qh h2{font-size:29.9px;margin:0 0 2px}.qsec{margin-top:8px}
-#qsw{display:-webkit-flex;display:flex;margin:8px 12px;padding:4px;border-radius:16px;background:var(--accent-soft)}
-#qsw>*+*{margin-left:4px}#qsw[hidden]{display:none}
-#qsw x-button{flex:1;display:-webkit-flex;display:flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:600}
-#qsw x-button>*+*{margin-left:8px}
-#qsw x-button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
-#qsw svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.qlink{display:-webkit-flex;display:flex;align-items:center;color:var(--ink);text-decoration:none}
-.qlink>*+*{margin-left:12px}.qlink>span:first-child{flex:1;min-width:0}.qlink>span:first-child>*{display:block}.qlink b{margin:3px 0}
-.qtop{display:-webkit-flex;display:flex;align-items:center;justify-content:space-between}
-.qtop>*+*{margin-left:10px}
-.sitem .no{width:30px;color:var(--muted);font-size:16.1px}
-.sitem .mid{flex:1;min-width:0}
-.sitem .mid b{display:block;font-weight:600}
-.sitem .mid span{color:var(--muted);font-size:15px}
-.sitem .ar{font-family:var(--f-ar);font-size:24.2px}
-.resume{display:-webkit-flex;display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;
-  background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.resume>*+*{margin-left:10px}
-.resume b{display:block}
-.rbar{display:-webkit-flex;display:flex;align-items:center;flex-wrap:wrap}
-.rbar>*{margin-right:8px;margin-bottom:8px}
-.rprog{position:-webkit-sticky;position:sticky;top:-4px;z-index:5;background:var(--bg);margin:0 -16px;padding:8px 16px 8px}
-.rprog .rl{display:-webkit-flex;display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin-bottom:6px}
-.rprog .rl>*+*{margin-left:10px}
-.rprog .rl b{color:inherit;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rprog .tr{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
-.rprog .tr i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .12s linear}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:16.1px;font-weight:500}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.rhead{display:-webkit-flex;display:flex;align-items:baseline;justify-content:space-between}
-.rhead>*+*{margin-left:10px}
-.rhead h2{font-size:27.6px}
-.rhead .ar{font-family:var(--f-ar);font-size:32.2px}
-.verse{padding:14px 0;border-bottom:1px solid var(--line);display:-webkit-flex;display:flex;flex-direction:column;scroll-margin-top:8px}
-.verse>*+*{margin-top:8px}
-.verse .vh{display:-webkit-flex;display:flex;justify-content:space-between;align-items:center}
-.verse .vn{font-size:15px;font-weight:600;color:var(--muted)}
-.verse .mk{border:0;background:none;color:var(--muted);font-size:15px;padding:4px 0}
-.verse.marked .vn,.verse.marked .mk{color:var(--gold)}
-.verse .a{font-family:var(--f-ar);direction:rtl;text-align:right;font-size:calc(29.9px * var(--qs,1));line-height:1.95}
-.verse .p{font-style:italic;color:var(--muted);font-size:calc(17.3px * var(--qs,1))}
-.verse .f{font-size:calc(18.4px * var(--qs,1));max-width:65ch}
-.hide-ar .a,.hide-ph .p,.hide-fr .f{display:none}
-
-/* Tafsir */
-.tf{display:none}
-.show-tf .tf{display:-webkit-flex;display:flex;flex-direction:column;border-left:3px solid var(--gold);padding-left:10px;font-size:calc(17.3px * var(--qs,1))}
-.show-tf .tf>*+*{margin-top:2px}
-.show-tf .tf:empty{display:none}
-.tfb{white-space:pre-line;line-height:1.65}.tfb.cut{max-height:14em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-.tfar{font-family:var(--f-ar);font-size:calc(23px * var(--qs,1));line-height:2}.tf .chip{align-self:flex-start;margin-top:4px}
-#tf-src[hidden]{display:none}
-.thead{border:0;padding:0}
-#tf-btn{border-color:var(--gold);color:var(--gold);font-weight:600}
-#tf-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
-/* Savoir */
-.hbadge{align-self:flex-start;font-size:14.4px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px}
-.hblock{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;display:-webkit-flex;display:flex;flex-direction:column}
-.hblock>*+*{margin-top:2px}
-/* Apprendre */
-.w{border-radius:6px;padding:0 1px;cursor:pointer}
-.w.on{background:var(--gold);color:var(--surface)}
-.w.m{color:transparent;background:var(--line);cursor:default}
-.verse.cur{background:var(--accent-soft);box-shadow:-8px 0 0 var(--accent-soft),8px 0 0 var(--accent-soft);border-radius:4px}
-.p.veil{display:none}
-.w.ok{color:var(--accent)}
-.tjn{margin-top:6px}.tjw{font-family:var(--f-ar);font-size:23px;color:var(--danger)}.tjx{margin-top:8px;font-size:13.8px}
-.w.ko{color:var(--danger);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gold)}
-#sess{align-items:flex-start}
-/* Audio + Duas */
-.player{display:-webkit-flex;display:flex;flex-direction:column}
-.player>*+*{margin-top:8px}
-.player audio{width:100%;height:40px}
-.player .line{display:-webkit-flex;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.player .line>*{margin-right:10px;margin-bottom:10px}
-.dua{display:-webkit-flex;display:flex;flex-direction:column}
-.dua>*+*{margin-top:6px}
-.dua .dh{display:-webkit-flex;display:flex;justify-content:space-between;align-items:flex-start}
-.dua .dh>*+*{margin-left:10px}
-.dua .dh b{font-family:var(--f-display);font-size:19.5px;line-height:1.25}
-.dua .star{border:0;background:none;font-size:25.3px;line-height:1;color:var(--muted);padding:2px 4px}
-.dua .star[aria-pressed="true"]{color:var(--gold)}
-.dua .verse{border:0;padding:4px 0 0}
-.dua .df{display:-webkit-flex;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:4px}
-.dua .df>*{margin-right:8px;margin-bottom:8px}
-.dua .cnt[data-done="1"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
-.dua .player,.dcount{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
-.dcount{display:-webkit-flex;display:flex;align-items:center}
-.dcount>*+*{margin-left:16px}
-.dring{position:relative;width:58px;height:58px;margin:12px 10px 12px 12px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);flex:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .25s,color .25s}
-.dring:active{transform:scale(.95)}
-.dring svg{position:absolute;top:-12px;right:-12px;bottom:-12px;left:-12px;width:82px;height:82px;transform:rotate(-90deg);overflow:visible}
-.rtrack{stroke:var(--line)}.rprog{stroke:var(--accent);transition:stroke-dashoffset .25s ease,stroke .25s}
-.bead{fill:var(--accent);transition:fill .2s,r .2s}.bead.on{fill:var(--surface)}
-[data-done="1"] .rprog{stroke:var(--gold)}[data-done="1"] .bead{fill:var(--surface)}
-.plus1{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:700 17.3px var(--f-display);color:var(--accent);pointer-events:none;animation:plus1 .7s ease-out forwards}
-@keyframes plus1{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-26px)}}
-.rdone{animation:rdone .6s ease-out}@keyframes rdone{0%{box-shadow:0 0 0 0 var(--accent-soft)}100%{box-shadow:0 0 0 22px transparent}}
-.dcount .di b{font-size:20.7px}.dcount .di .left{color:var(--accent);font-weight:600;font-size:16.1px}
-.dring .c{position:relative;font-family:var(--f-display);font-weight:700;font-size:25.3px;font-variant-numeric:tabular-nums}
-.dcount .di{flex:1;display:-webkit-flex;display:flex;flex-direction:column}
-.dcount .di>*+*{margin-top:2px}
-.dcount[data-done="1"] .dring{background:var(--gold);color:var(--surface);box-shadow:none}
-.feat{display:-webkit-flex;display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-radius:18px;padding:16px;background:var(--accent);color:var(--accent-ink)}
-.feat>*+*{margin-left:12px}
-.feat b{display:block;font-family:var(--f-display);font-size:27.6px;line-height:1.15}
-.feat span{font-size:16.1px;opacity:.9}
-.hide-ar .a,.hide-ph .p,.hide-fr .f{display:none}
-
-/* Tasbih */
-.ringwrap{position:relative;width:240px;height:240px;margin:6px auto}
-.ringwrap svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}
-#tap{position:absolute;top:12.5%;right:12.5%;bottom:12.5%;left:12.5%;border-radius:50%;border:0;background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 3px var(--line);display:-webkit-flex;display:flex;transition:background .25s,color .25s;
-  flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#tap>*+*{margin-top:2px}
-#tap:active{transform:scale(.97)}
-#tap .c{font-family:var(--f-display);font-weight:700;font-size:73.6px;line-height:1}
-#tap .of{color:var(--muted);font-size:17.3px}.ringwrap[data-done="1"] #tap{background:var(--gold);color:var(--surface);box-shadow:none}.ringwrap[data-done="1"] #tap .of{color:var(--surface)}
-.ringwrap .plus1{top:4%;font-size:25.3px}
-.phrase{font-family:var(--f-ar);font-size:34.5px;text-align:center;line-height:1.5}
-.phrase small{display:block;font-family:var(--f-body);font-size:16.1px;color:var(--muted)}
-
-/* Données */
-.field{display:-webkit-flex;display:flex;flex-direction:column}
-.field>*+*{margin-top:5px}
-.field label{font-size:15px;font-weight:600;color:var(--muted)}
-.field select,.field input,.field textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
-.grid2{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap}
-.grid2>*{width:calc(49.990% - 5.00px);flex:none;margin-right:10px;margin-bottom:10px}
-.grid2>*:nth-child(2n){margin-right:0}
-.stack{display:-webkit-flex;display:flex;flex-direction:column}
-.stack>*+*{margin-top:12px}
-.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:11px 14px;font-weight:600}
-.btn.ghost{background:transparent;color:var(--accent)}
-.btn.warn{background:transparent;border-color:var(--danger);color:var(--danger)}
-.btns{display:-webkit-flex;display:flex;flex-wrap:wrap}
-.btns>*{margin-right:8px;margin-bottom:8px}
-.btns .btn{flex:1 1 150px}
-#msg{font-size:16.1px;color:var(--gold);min-height:1.3em}
-textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13.8px}
-[hidden]{display:none!important}
-/* Apprentissage */
-.hzcard{display:-webkit-flex;display:flex;align-items:center;background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:16px;text-decoration:none}
-.hzcard>*+*{margin-left:14px}
-.hzcard>span:nth-of-type(1){flex:1;min-width:0}.hzcard b{display:block;font-family:var(--f-display);font-size:23px}.hzcard span span{font-size:16.1px;opacity:.9}
-.hzcard svg{width:30px;height:30px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hz2{display:-webkit-flex;display:flex;align-items:stretch;flex-wrap:wrap}
-.hz2>*{width:calc(49.990% - 5.00px);flex:none;margin-right:10px;margin-bottom:10px}
-.hz2>*:nth-child(2n){margin-right:0}
-#hz-home[hidden],#hz-ses[hidden],#hzp[hidden]{display:none}
-#hz-home .resume>span:first-child>*{display:block}
-#hz-v .verse{padding:14px 10px;border-radius:14px;box-shadow:none}
-#hz-v .verse.cur{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
-#hz-v .vh{}
-#hz-v .vh>*+*{margin-left:10px}#hz-v .vh .note{font-size:15px}
-#hz-v .a{font-size:calc(32.2px * var(--qa,1));line-height:2.05}
-#hz-v .p{color:var(--ink)}#hz-v .f{color:var(--muted)}
-#hz-v .w.on{background:var(--accent-soft);color:var(--ink);box-shadow:0 0 0 2px var(--gold)}
-#hz-v .w.m.on{color:transparent}
-#hz-v .pw{border-radius:5px;padding:0 1px}#hz-v .pw.on{background:var(--gold);color:var(--surface)}
-#hz-v .hzm{display:none}#hz-v .verse.cur .hzm{display:-webkit-flex;display:flex}
-#hz-ses.iso #hz-v{display:-webkit-flex;display:flex;flex-direction:column;justify-content:center;min-height:42vh}
-#hz-ses.iso .a{text-align:center;font-size:calc(39.1px * var(--qa,1))}#hz-ses.iso .p,#hz-ses.iso .f{text-align:center;max-width:none}#hz-ses.iso .hzm{justify-content:center}
-#hzp{background:var(--surface);border-top:1px solid var(--line);padding:0 14px 6px}
-#hzp>div{max-width:532px;margin:0 auto}
-.hzp-l{height:3px;background:var(--line)}.hzp-l i{display:block;height:100%;width:0;background:var(--gold)}
-#hzp .qt{text-align:center;font-size:15px;color:var(--muted);padding:7px 0 3px;font-variant-numeric:tabular-nums}
-#hzp .qb{display:-webkit-flex;display:flex;align-items:center;justify-content:space-between}
-#hzp .qb x-button{width:52px;height:52px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:-webkit-flex;display:flex;align-items:center;justify-content:center;padding:0}
-#hzp .qb x-button[disabled]{opacity:.3}
-#hzp .qb .tx{width:62px;font-weight:700;font-size:18.4px;border-radius:14px;background:var(--accent-soft);color:var(--accent);height:44px}
-#hzp svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#hzp .qb .qmain{width:62px;height:62px;background:var(--accent);color:var(--accent-ink)}#hzp .qmain svg{fill:currentColor;stroke:none;width:28px;height:28px}
-.hzp-c{display:-webkit-flex;display:flex;padding-top:6px}
-.hzp-c>*+*{margin-left:8px}.hzp-c .chip{flex:1;padding:9px 6px}
-body.hz-on nav{display:none}body.hz-on #bbar{padding-bottom:calc(10px + 0px)}
-.hzr input[type=range]{accent-color:var(--accent)}.hzr{display:-webkit-flex;display:flex;flex-direction:column}.hzr>*+*{margin-top:6px}.hzleg{display:-webkit-flex;display:flex;align-items:center;margin-top:8px;font-size:16.1px}.hzleg>*+*{margin-left:10px}.hzleg i{width:16px;height:16px;border-radius:5px;flex:none}
-
+@font-face{font-family:"Amiri Rahim";src:url("ipad/amiri.woff") format("woff")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f2f5f1;color:#14302a;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:19px;line-height:1.45;-webkit-text-size-adjust:100%}
+#page{max-width:820px;margin:0 auto;padding:20px 24px 60px}
+.b{display:inline-block;min-height:48px;line-height:46px;padding:0 18px;border:1px solid #c9d6cf;border-radius:12px;background:#fff;color:#14302a;font-size:18px;text-align:center;cursor:pointer;-webkit-user-select:none}
+.b.on{background:#0c6b5b;border-color:#0c6b5b;color:#fff}
+#onglets{overflow:hidden;margin-bottom:22px}
+#onglets .b{float:left;width:49%;height:56px;line-height:54px;font-size:21px;font-weight:600}#onglets .b+.b{float:right}
+#date{font-size:27px;font-weight:700}#hij{color:#8a6012;font-size:19px;margin-bottom:16px}
+#proch{background:#0c6b5b;color:#fff;border-radius:14px;padding:16px 22px;margin-bottom:16px;overflow:hidden}
+#proch .d{float:right;text-align:right;font-size:28px;line-height:38px;margin-top:20px}#proch span{display:block;font-size:17px}#proch b{font-size:36px;line-height:1.25}
+.carte{background:#fff;border:1px solid #d9e2dc;border-radius:14px;padding:4px 22px}
+.l{overflow:hidden;border-bottom:1px solid #d9e2dc;padding:13px 0;font-size:23px}.l:last-child{border:0}.l b{float:right;font-weight:600}
+.l.g{color:#5c736c;font-size:19px}.l.on{color:#0c6b5b;font-weight:700}
+.n{color:#5c736c;font-size:16px;margin:14px 0}
+h1{font-size:30px;margin-bottom:14px}
+#liste{overflow:hidden}
+.s{float:left;width:49%;margin:0 2% 10px 0;background:#fff;border:1px solid #d9e2dc;border-radius:12px;padding:10px 16px;height:74px;overflow:hidden;cursor:pointer}.s:nth-child(2n){margin-right:0}
+.s b{display:block;font-size:19px}.s span{font-size:15px;color:#5c736c}
+.barre{margin:0 0 14px}.barre .b{margin:0 8px 8px 0}
+.v{border-bottom:1px solid #d9e2dc;padding:18px 0}.v i{font-style:normal;color:#5c736c;font-size:16px}
+.v .a{font-family:"Amiri Rahim","Geeza Pro",serif;direction:rtl;text-align:right;font-size:36px;line-height:2}
+.v .p{font-style:italic;color:#4a625b;margin:4px 0 8px}
+.t1 .a{font-size:44px}.t1 .p,.t1 .f{font-size:23px}.t2 .a{font-size:54px}.t2 .p,.t2 .f{font-size:28px}
+.xp .p{display:none}.xf .f{display:none}
+.c{display:none}
+#err{display:none;background:#fbe9e5;color:#8c2b1c;border-radius:12px;padding:14px 18px;margin-bottom:16px}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <div class="greg" id="greg"></div>
-    <div class="hij" id="hij"></div>
-  </div>
-  <a class="citybtn" href="#donnees" id="citybtn"></a>
-</header>
-
-<main id="main">
-  <!-- PRIÈRES -->
-  <section class="view" id="v-prieres">
-    <div class="next">
-      <div><div class="lbl">Prochaine prière</div><div class="name" id="nx-name"></div></div>
-      <div><div class="cd num" id="nx-cd"></div><div class="at num" id="nx-at"></div></div>
-    </div>
-    <div class="kahf" hidden></div>
-    <div class="card" style="padding:4px 14px 14px"><div class="rows" id="rows" style="padding:0"></div><x-button role="button" class="btn ghost allbtn" id="all"></x-button></div>
-    <div class="card">
-      <div class="switch"><div><b>Jeûne</b><div class="note" id="fast-note">Marquer ce jour comme jeûné</div></div>
-      <x-button role="button" class="tog" id="fast" aria-pressed="false" aria-label="Jour de jeûne"></x-button></div>
-      <x-button role="button" class="btn ghost allbtn" id="fast-past" style="margin-top:12px">Marquer un jour passé oublié</x-button>
-    </div>
-    <div class="card">
-      <div class="label">7 derniers jours</div>
-      <div class="week" id="week"></div>
-      <div class="sum" id="sum"></div>
-    </div>
-  </section>
-
-  <!-- QIBLA -->
-  <section class="view" id="v-qibla">
-    <div class="card dialwrap">
-      <svg id="dial" viewBox="0 0 300 300" role="img" aria-label="Direction de la Qibla">
-        <g id="rose">
-          <circle cx="150" cy="150" r="138" fill="none" stroke="var(--line)" stroke-width="2"/>
-          <g id="ticks" stroke="var(--muted)"></g>
-          <g font-family="Bricolage Grotesque, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="var(--muted)">
-            <text x="150" y="42" fill="var(--danger)">N</text><text x="264" y="156">E</text><text x="150" y="270">S</text><text x="36" y="156">O</text>
-          </g>
-          <g id="needle">
-            <line x1="150" y1="150" x2="150" y2="42" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
-            <rect x="138" y="14" width="24" height="24" rx="4" fill="var(--ink)"/>
-            <rect x="138" y="20" width="24" height="4" fill="var(--gold)"/>
-          </g>
-          <circle cx="150" cy="150" r="7" fill="var(--accent)"/>
-        </g>
-      </svg>
-      <div class="center"><div class="big num" id="q-deg"></div><div class="note" id="q-txt"></div></div>
-    </div>
-    <div class="card stack">
-      <div class="note" id="q-help">Sans boussole : tenez le téléphone à plat, le haut vers le nord. La flèche indique la Qibla.</div>
-      <x-button role="button" class="btn ghost" id="q-live">Activer la boussole du téléphone</x-button>
-    </div>
-  </section>
-
-  <!-- CORAN -->
-  <section class="view" id="v-coran">
-    <div id="q-list" class="stack">
-      <div class="kahf" hidden></div>
-      <div id="q-lire" class="stack">
-        <div class="qh"><h2>Lire le Coran</h2><div class="note">Ouvrez une sourate pour la lire ou l'écouter.</div></div>
-        <x-button role="button" class="resume" id="resume" hidden><span><span class="label">Reprendre la lecture</span><b id="resume-t"></b></span><span aria-hidden="true">→</span></x-button>
-        <div class="label qsec">Toutes les sourates</div>
-        <input class="search" id="q-search" type="search" placeholder="Chercher une sourate (nom ou numéro)" aria-label="Chercher une sourate">
-        <div class="card slist" id="slist"></div>
-      </div>
-      <div id="q-app" class="stack" hidden>
-        <div class="qh"><h2>Apprendre le Coran</h2><div class="note">Mémorisez à votre rythme, quelques versets par jour.</div></div>
-        <div class="card stack" id="plan"></div>
-        <div class="card stack" id="rev" hidden></div>
-        <a class="card qlink" href="#apprendre" id="hz-card"><span><span class="label">Répétition libre · Iqra</span><b id="hz-card-t">Choisir un passage</b><span class="note">Écouter en boucle les versets de votre choix, même sans réseau.</span></span><span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-    <div id="q-read" class="stack" hidden>
-      <div class="rbar">
-        <x-button role="button" class="chip" id="back">← Sourates</x-button>
-        <x-button role="button" class="chip" data-show="ar" aria-pressed="true">Arabe</x-button>
-        <x-button role="button" class="chip" data-show="ph" aria-pressed="true">Phonétique</x-button>
-        <x-button role="button" class="chip" data-show="fr" aria-pressed="true">Français</x-button>
-        <x-button role="button" class="chip" id="tf-btn" aria-pressed="false">Tafsir</x-button>
-        <x-button role="button" class="chip" data-sz="-1" aria-label="Texte plus petit">A−</x-button>
-        <x-button role="button" class="chip" data-sz="1" aria-label="Texte plus grand">A+</x-button>
-      </div>
-      <div class="rhead"><div><h2 id="r-title"></h2><div class="note" id="r-sub"></div></div><div class="ar" id="r-ar"></div></div>
-      <div class="rbar" id="modes"><x-button role="button" class="chip" data-mode="lire">Lire</x-button><x-button role="button" class="chip" data-mode="suivi">Écoute suivie</x-button><x-button role="button" class="chip" data-mode="reciter">Réciter</x-button></div>
-      <div class="card stack" id="lrn" hidden></div>
-      <div class="card stack" id="sess" hidden></div>
-      <div class="card player" id="aud-card">
-        <div class="line"><span class="label">Récitation · Mishary Rashid al-Afasy</span></div>
-        <audio id="aud" controls preload="none"></audio>
-        <div class="line"><span class="note" id="aud-st"></span><x-button role="button" class="chip" id="aud-dl">Garder hors ligne</x-button></div>
-      </div>
-      <div id="verses"></div>
-      <div class="btns"><x-button role="button" class="btn ghost" id="prev-s">← Précédente</x-button><x-button role="button" class="btn ghost" id="next-s">Suivante →</x-button></div>
-    </div>
-  </section>
-
-  <section class="view" id="v-apprendre">
-    <div id="hz-home" class="stack"></div>
-    <div id="hz-ses" class="stack" hidden>
-      <div class="rhead"><div><h2 id="hz-t"></h2><div class="note" id="hz-sub"></div><div class="note" id="hz-off"></div></div><div class="ar" id="hz-ar"></div></div>
-      <div class="card note" id="hz-msg" role="status" hidden></div>
-      <div id="hz-v"></div>
-    </div>
-  </section>
-
-  <!-- DUAS -->
-  <section class="view" id="v-duas">
-    <div class="rbar">
-      <x-button role="button" class="chip" id="d-back" hidden>← Catégories</x-button>
-      <x-button role="button" class="chip" data-show="ar" aria-pressed="true">Arabe</x-button>
-      <x-button role="button" class="chip" data-show="ph" aria-pressed="true">Phonétique</x-button>
-      <x-button role="button" class="chip" data-show="fr" aria-pressed="true">Français</x-button>
-      <x-button role="button" class="chip" data-sz="-1" aria-label="Texte plus petit">A−</x-button>
-      <x-button role="button" class="chip" data-sz="1" aria-label="Texte plus grand">A+</x-button>
-    </div>
-    <div id="d-home" class="stack">
-      <input class="search" id="d-search" type="search" placeholder="Chercher une invocation" aria-label="Chercher une invocation">
-      <div class="rbar"><x-button role="button" class="chip" id="d-favs" aria-pressed="false">★ Mes favoris</x-button></div>
-      <div id="d-feat"></div>
-      <div class="card slist" id="d-cats"></div>
-      <div id="d-today" class="stack"></div>
-      <div id="d-results" class="stack"></div>
-    </div>
-    <div id="d-cat" class="stack" hidden>
-      <div class="hscroll" id="d-nav" aria-label="Catégories"></div>
-      <div><h2 id="d-title" style="font-size:28px"></h2><div class="note" id="d-prog"></div></div>
-      <div id="d-audio" class="stack"></div>
-      <div class="rprog" id="d-rp" aria-hidden="true"><div class="rl"><b id="d-rt"></b><span class="num" id="d-rn"></span></div><div class="tr"><i id="d-rb"></i></div></div>
-      <div id="d-list" class="stack"></div>
-    </div>
-  </section>
-
-  <!-- SAVOIR -->
-  <section class="view" id="v-savoir">
-    <div class="rbar">
-      <x-button role="button" class="chip" id="k-back" hidden>← Retour</x-button>
-      <x-button role="button" class="chip" data-show="ar" aria-pressed="true">Arabe</x-button>
-      <x-button role="button" class="chip" data-show="fr" aria-pressed="true">Français</x-button>
-      <x-button role="button" class="chip" data-sz="-1" aria-label="Texte plus petit">A−</x-button>
-      <x-button role="button" class="chip" data-sz="1" aria-label="Texte plus grand">A+</x-button>
-    </div>
-    <div id="k-body" class="stack"></div>
-  </section>
-
-  <!-- CALENDRIER -->
-  <section class="view" id="v-calendrier">
-    <div class="next">
-      <div><div class="lbl">Aujourd'hui</div><div class="name" id="c-hij" style="font-size:28px"></div></div>
-      <div><div class="at" id="c-greg"></div></div>
-    </div>
-    <div class="card" id="c-today" hidden style="border-color:var(--gold)"></div>
-    <div class="card"><div class="label">Jeûnes recommandés par la Sunna</div>
-      <p class="note" style="margin:6px 0 4px">Classés par prochaine date. Touchez « Rappel » pour ajouter à votre calendrier une alerte la veille, à 20 h, sur 3 ans.</p>
-      <div id="c-fast"></div>
-      <x-button role="button" class="btn allbtn" id="c-ics-all">Rappels la veille pour tous ces jeûnes (12 mois)</x-button>
-      <x-button role="button" class="btn ghost allbtn" id="c-sub">S'abonner : calendrier mis à jour automatiquement</x-button>
-      <p class="note" style="margin:6px 0 0;line-height:1.45">Sur iPhone : touchez un bouton, puis « Tout ajouter » et choisissez votre calendrier. Avec l'abonnement, désactivez « Supprimer les alertes » pour garder le rappel de 20 h.</p>
-      <p class="note" style="margin:6px 0 0">Les mois de Mouharram et de Cha'bân ont leur propre bouton, pour éviter un rappel chaque soir du mois.</p>
-      <div class="label" style="margin-top:14px">Jours où l'on ne jeûne pas</div>
-      <p class="note" style="margin:6px 0 0;line-height:1.45">Les jours des deux Aïds (Al-Bukhârî, Muslim) et les jours de Tachrîq, 11, 12 et 13 Dhou al-Hijja (Muslim). Le Prophète a aussi déconseillé de jeûner le vendredi seul, sans le jour d'avant ou d'après (Al-Bukhârî, Muslim).</p></div>
-    <div class="card"><div class="label">Prochaines fêtes et dates importantes</div><div id="c-list"></div></div>
-    <div class="card"><div class="label" id="c-y2"></div><div id="c-year"></div></div>
-    <p class="note" style="padding:0 4px">Dates calculées selon le calendrier Umm al-Qura. Elles peuvent varier d'un jour selon l'observation de la lune : vous pouvez ajuster la date hégirienne dans Réglages.</p>
-  </section>
-
-  <!-- TASBIH -->
-  <section class="view" id="v-tasbih">
-    <div class="phrase" id="ph"></div>
-    <div class="ringwrap">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="rtrack" cx="50" cy="50" r="45" fill="none" stroke-width="6"/>
-        <circle id="ring" class="rprog" cx="50" cy="50" r="45" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
-        <g id="t-beads"></g>
-      </svg>
-      <x-button role="button" id="tap" aria-label="Compter"><span class="c num" id="t-c">0</span><span class="of" id="t-of"></span></x-button>
-    </div>
-    <div class="rbar" id="phr" style="justify-content:center"></div>
-    <div class="rbar" id="tgt" style="justify-content:center"></div>
-    <div class="card switch"><div><b class="num" id="t-day">0</b> aujourd'hui · <b class="num" id="t-all">0</b> au total</div>
-      <x-button role="button" class="chip" id="t-reset">Remettre à zéro</x-button></div>
-  </section>
-
-  <!-- DONNÉES -->
-  <section class="view" id="v-donnees">
-    <div class="card stack">
-      <h2 style="font-size:21px">Horaires</h2>
-      <div class="switch">
-        <div><b>Localisation automatique</b><div class="note">Rahim vous localise à chaque ouverture</div></div>
-        <x-button role="button" class="tog" id="autoloc" aria-pressed="true" aria-label="Localisation automatique à chaque ouverture"></x-button>
-      </div>
-      <x-button role="button" class="btn" id="geo" type="button" style="display:flex;align-items:center;justify-content:center;min-height:50px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Me localiser</x-button>
-      <div class="field"><label for="csearch">Rechercher une ville</label><input id="csearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex. Casablanca, Lille, Bruxelles…"></div>
-      <div id="geomsg" class="note" role="status"></div>
-      <div id="cres" class="stack" style=""></div>
-      <div class="field"><label for="city">Ou choisir dans la liste</label><select id="city"></select></div>
-      <div class="grid2" id="custom" hidden>
-        <div class="field"><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="48.94"></div>
-        <div class="field"><label for="lng">Longitude</label><input id="lng" inputmode="decimal" placeholder="2.16"></div>
-      </div>
-      <div class="field"><label for="method">Méthode de calcul</label><select id="method"></select></div>
-      <div class="grid2">
-        <div class="field"><label for="asr">Asr</label><select id="asr"><option value="1">Standard</option><option value="2">Hanafite</option></select></div>
-        <div class="field"><label for="hadj">Date hégirienne</label><select id="hadj"><option value="-1">−1 jour</option><option value="0">Sans décalage</option><option value="1">+1 jour</option></select></div>
-      </div>
-      <div class="note">Les heures s'affichent dans le fuseau horaire de cet appareil.</div>
-    </div>
-    <div class="card stack">
-      <h2 style="font-size:21px">Apparence</h2>
-      <div class="rbar" id="themes">
-        <x-button role="button" class="chip" data-theme-set="auto">Automatique</x-button>
-        <x-button role="button" class="chip" data-theme-set="light">Clair</x-button>
-        <x-button role="button" class="chip" data-theme-set="dark">Sombre</x-button>
-      </div>
-      <div class="note">Automatique suit le réglage clair ou sombre du téléphone.</div>
-      <div class="label" style="margin-top:6px">Couleurs</div>
-      <div class="rbar" id="palettes"></div>
-      <div class="label" style="margin-top:6px">Noms des prophètes dans la traduction du Coran</div>
-      <div class="rbar" id="noms-set">
-        <x-button role="button" class="chip" data-noms="1">Moïse [Moussa]</x-button>
-        <x-button role="button" class="chip" data-noms="0">Moïse</x-button>
-      </div>
-      <div class="note">Le nom arabe entre crochets est ajouté par Rahim, une fois par verset ; le reste du texte est celui de M. Hamidullah.</div>
-    </div>
-    <div class="card stack" id="adh-card">
-      <h2 style="font-size:21px">Adhan</h2>
-      <div class="note">Le type de rappel se choisit pour chaque prière dans l'onglet Prières, avec la cloche à côté de l'heure.</div>
-      <div id="adh-set" class="stack"></div>
-    </div>
-    <div class="card stack">
-      <h2 style="font-size:21px">Rappels</h2>
-      <div id="dz-set" class="stack"></div>
-      <div class="note">Les prières sont annoncées par les notifications de Rahim (Plus › Réglages › Adhan). Ce bouton ajoute seulement à votre calendrier un rappel quotidien des invocations du soir, à 23 h.</div>
-      <x-button role="button" class="btn" id="ics">Ajouter le rappel du soir au calendrier</x-button>
-    </div>
-    <div class="card stack" id="bk-card">
-      <h2 style="font-size:21px">Sauvegarde automatique</h2>
-      <div id="bk-body" class="stack"></div>
-    </div>
-    <div class="card stack">
-      <h2 style="font-size:21px">Mes données</h2>
-      <div class="note">Tout reste sur cet appareil, dans ce navigateur. Exportez régulièrement pour garder une copie.</div>
-      <div class="btns">
-        <x-button role="button" class="btn" id="exp-json">Exporter tout (JSON)</x-button>
-        <x-button role="button" class="btn ghost" id="exp-csv">Exporter le journal (CSV)</x-button>
-      </div>
-      <div class="field" id="outwrap" hidden><label for="out">Copie à coller où vous voulez</label><textarea id="out" readonly></textarea>
-        <x-button role="button" class="btn ghost" id="copy">Copier</x-button></div>
-      <div class="field"><label for="imp-file">Importer une sauvegarde JSON</label><input type="file" id="imp-file" accept=".json,application/json"></div>
-      <div class="field"><label for="imp-txt">ou coller son contenu</label><textarea id="imp-txt" placeholder='{"v":1, ...}'></textarea>
-        <x-button role="button" class="btn ghost" id="imp-go">Importer le texte collé</x-button></div>
-      <div id="msg" role="status"></div>
-      <x-button role="button" class="btn warn" id="wipe">Effacer toutes mes données</x-button>
-    </div>
-    <div class="note">Récitation : Mishary Rashid al-Afasy (mp3quran.net, quran.com, archive.org). Invocations du matin et du soir : texte et audio du recueil Hisn al-Muslim (projet Adhkar-json, lecture de Hamad al-Duraihim). Hadiths : projet libre hadith-api (fawazahmed0). Tafsir : Al-Mukhtasar en français, Ibn Kathir (anglais, abrégé), As-Sa'di et Ibn Kathir (arabe), via quran.com et le projet tafsir_api ; notes des traductions de Rachid Maach et du Centre International Nûr (QuranEnc.com). Adhan : enregistrements de Mishary al-Afasy, Nasser al-Qatami, La Mecque et Malek Chebae (Fajr), recueil libre Athan-MP3 (abodehq). Minutage mot à mot : projet quran-align (CC BY 4.0), audio everyayah.com (al-Husary, al-Minshawi, Abdul Basit et autres récitateurs du module Iqra). Texte du Coran : jeu de données libre quran-json (arabe othmani, phonétique Tanzil, traduction française de M. Hamidullah ; noms arabes entre crochets ajoutés par Rahim), gardé sur l'appareil une fois chargé.</div>
-  </section>
-  <!-- STATISTIQUES -->
-  <section class="view" id="v-stats"><div id="st-body" class="stack"></div></section>
-  <!-- HISTOIRES -->
-  <section class="view" id="v-histoires"><div id="h-body" class="stack"></div></section>
-  <section class="view" id="v-plus">
-    <h2 style="font-size:28px">Plus</h2>
-    <div class="tiles">
-      <a class="tile" href="#" id="share-app"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><div><b>Partager Rahim</b><span>Envoyer l'appli à un proche</span></div></a>
-      <a class="tile" href="#qibla"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><div><b>Qibla</b><span>Direction de la Kaaba</span></div></a>
-      <a class="tile" href="#tasbih"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="17" cy="16" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="6" cy="9" r="2"/><path d="M12 19v3"/></svg><div><b>Tasbih</b><span>Compteur de dhikr</span></div></a>
-      <a class="tile" href="#calendrier"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M14.5 13.2a3 3 0 1 0 0 4.6 2.4 2.4 0 1 1 0-4.6z"/></svg><div><b>Calendrier</b><span>Fêtes et dates hégiriennes</span></div></a>
-      <a class="tile" href="#stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><div><b>Statistiques</b><span>Prières, Coran, dhikr, histoires</span></div></a>
-      <a class="tile" href="#histoires"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.6 12 6c2.5-1.4 5.5-1.5 8-.5v13c-2.5-1-5.5-.9-8 .5-2.5-1.4-5.5-1.5-8-.5z"/><path d="M12 6v13M15.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg><div><b>Histoires</b><span>Prophètes, Sîra et prénoms, à lire aux enfants</span></div></a>
-      <a class="tile" href="#savoir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><div><b>Savoir</b><span>Hadiths et thèmes</span></div></a>
-      <a class="tile" href="#donnees"><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><div><b>Réglages</b><span>Ville, thème, rappels</span></div></a>
-    </div>
-  </section>
-</main>
-
-<div id="rtop" role="group" aria-label="Quitter ou remonter"><x-button role="button" type="button" id="rt-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b id="rt-bt">Sourates</b></x-button><span id="rt-t"></span><x-button role="button" type="button" id="rt-up"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6M5 3h14"/></svg>Début</x-button></div>
-<div id="qbar" hidden role="group" aria-label="Lecteur du Coran"><div class="qh"><x-button role="button" type="button" id="qb-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Sourates</x-button><div class="qt" id="qbar-t"></div><i></i></div><div class="qb">
-<x-button role="button" type="button" id="qb-ps" aria-label="Sourate précédente"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></x-button>
-<x-button role="button" type="button" id="qb-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></x-button>
-<x-button role="button" type="button" id="qpill" class="qmain" aria-label="Pause"></x-button>
-<x-button role="button" type="button" id="qb-nv" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></x-button>
-<x-button role="button" type="button" id="qb-ns" aria-label="Sourate suivante"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></x-button></div></div>
-<div id="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
-<div id="adh-bar" hidden role="alert"><div class="tx"><b id="adh-t"></b><span id="adh-s"></span></div><x-button role="button" type="button" id="adh-x">OK</x-button></div>
-<div id="hzp" hidden role="group" aria-label="Lecteur de la séance"><div class="hzp-l"><i id="hzp-i"></i></div><div class="qt" id="hzp-t"></div>
-<div class="qb"><x-button role="button" type="button" class="tx" id="hzp-rate" aria-label="Vitesse"></x-button><x-button role="button" type="button" id="hzp-pv" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></x-button><x-button role="button" type="button" class="qmain" id="hzp-play" aria-label="Écouter"></x-button><x-button role="button" type="button" id="hzp-nv" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></x-button><x-button role="button" type="button" class="tx" id="hzp-rep" aria-label="Nombre de répétitions"></x-button></div>
-<div class="hzp-c"><x-button role="button" type="button" class="chip" id="hzp-iso">Verset isolé</x-button><x-button role="button" type="button" class="chip" id="hzp-mask">Cacher</x-button><x-button role="button" type="button" class="chip" id="hzp-set">Réglages</x-button></div></div>
-<div id="qsw" role="group" aria-label="Que voulez-vous faire ?" hidden><x-button role="button" type="button" data-qtab="lire"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg>Lire</x-button><x-button role="button" type="button" data-qtab="app"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg>Apprendre</x-button></div>
-<div id="bbar" hidden><x-button role="button" type="button" id="bbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="bbtn-t">Retour</span></x-button></div>
-<nav id="nav">
-  <a href="#prieres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prières</a>
-  <a href="#coran"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>Coran</a>
-  <a href="#duas"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Duas</a>
-  <a href="#plus"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>Plus</a>
-</nav>
-
-<script src="ipad/compat.js?v=fad8e5fe"></script>
-<script src="ipad/app.js?v=fad8e5fe"></script>
-<script src="ipad/tajwid.js?v=fad8e5fe"></script>
-<script src="ipad/hifz.js?v=fad8e5fe"></script>
+<div id="page">
+<div id="err"></div>
+<div id="onglets"><div class="b on" id="o1" role="button">Prières</div><div class="b" id="o2" role="button">Coran</div></div>
+<div id="prieres">
+<div id="date"></div><div id="hij"></div>
+<div id="proch"><div class="d" id="dans"></div><span>Prochaine prière</span><b id="pn"></b></div>
+<div class="carte" id="cinq"></div>
+<p class="n">Horaires pour Sartrouville, même calcul que Rahim : début du jeûne 18°, Fajr 15°, Isha 18°, Asr standard.</p>
+</div>
+<div id="coran" class="c">
+<div id="choix"><h1>Coran</h1><div class="barre" id="reprise"></div><div id="liste"></div>
+<p class="n">Texte : quran-json (QuranEnc), traduction de M. Hamidullah (Tanzil). Les noms arabes des prophètes entre crochets sont ajoutés par Rahim. Police Amiri (licence OFL).</p></div>
+<div id="lecture" class="c">
+<div class="barre"><div class="b" id="retour" role="button">‹ Sourates</div><div class="b" id="bp" role="button">Phonétique</div><div class="b" id="bf" role="button">Français</div><div class="b" id="taille" role="button">Taille du texte</div></div>
+<h1 id="titre"></h1><div id="versets"></div><div class="barre" id="suite" style="margin-top:18px"></div>
+</div>
+</div>
+</div>
+<script>
+var S=[["Al-Fatihah","L'ouverture",7],["Al-Baqarah","La vache",286],["Ali 'Imran","La famille de 'imran",200],["An-Nisa","Les femmes",176],["Al-Ma'idah","La table servie",120],["Al-An'am","Les bestiaux",165],["Al-A'raf","Al-A'raf",206],["Al-Anfal","Le butin",75],["At-Tawbah","Le repentir",129],["Yunus","Jonas",109],["Hud","Houd",123],["Yusuf","Joseph",111],["Ar-Ra'd","Le tonnerre",43],["Ibrahim","Abraham",52],["Al-Hijr","Al-Hijr",99],["An-Nahl","Les abeilles",128],["Al-Isra","Le voyage nocturne",111],["Al-Kahf","La caverne",110],["Maryam","Marie",98],["Taha","Ta-Ha",135],["Al-Anbya","Les prophètes",112],["Al-Hajj","Le pèlerinage",78],["Al-Mu'minun","Les croyants",118],["An-Nur","La lumière",64],["Al-Furqan","Le discernement",77],["Ash-Shu'ara","Les poètes",227],["An-Naml","Les fourmis",93],["Al-Qasas","Le récit",88],["Al-'Ankabut","L'araignée",69],["Ar-Rum","Les romains",60],["Luqman","Louqman",34],["As-Sajdah","La prosternation",30],["Al-Ahzab","Les coalisés",73],["Saba","Saba'",54],["Fatir","Le Créateur",45],["Ya-Sin","Ya-Sin",83],["As-Saffat","Les rangés",182],["Sad","Sad",88],["Az-Zumar","Les groupes",75],["Ghafir","Le Pardonneur",85],["Fussilat","Les versets explicites",54],["Ash-Shuraa","La concertation",53],["Az-Zukhruf","L'ornement",89],["Ad-Dukhan","La fumée",59],["Al-Jathiyah","L'agenouillée",37],["Al-Ahqaf","Al-Ahqaf",35],["Muhammad","Mouhammad",38],["Al-Fath","La victoire éclatante",29],["Al-Hujurat","Les appartements",18],["Qaf","Qaf",45],["Adh-Dhariyat","Qui éparpillent",60],["At-Tur","Le mont At-Tour",49],["An-Najm","L'étoile",62],["Al-Qamar","La lune",55],["Ar-Rahman","Le Tout Miséricordieux",78],["Al-Waqi'ah","L'inévitable",96],["Al-Hadid","Le fer",29],["Al-Mujadila","La discussion",22],["Al-Hashr","L'exode",24],["Al-Mumtahanah","L'éprouvée",13],["As-Saf","Le rang",14],["Al-Jumu'ah","Le vendredi",11],["Al-Munafiqun","Les hypocrites",11],["At-Taghabun","La grande perte",18],["At-Talaq","Le divorce",12],["At-Tahrim","L'interdiction",12],["Al-Mulk","La royauté",30],["Al-Qalam","La plume",52],["Al-Haqqah","L'inéluctable",52],["Al-Ma'arij","Les voies d'ascension",44],["Nuh","Noé",28],["Al-Jinn","Les djinns",28],["Al-Muzzammil","L'enveloppé",20],["Al-Muddaththir","Celui qui se couvre",56],["Al-Qiyamah","La résurrection",40],["Al-Insan","L'homme",31],["Al-Mursalat","Les envoyés",50],["An-Naba","La nouvelle",40],["An-Nazi'at","Ceux qui arrachent",46],["'Abasa","Il s'est renfrogné",42],["At-Takwir","L'obscurcissement",29],["Al-Infitar","La rupture",19],["Al-Mutaffifin","Les fraudeurs",36],["Al-Inshiqaq","La déchirure",25],["Al-Buruj","Les constellations",22],["At-Tariq","L'astre nocturne",17],["Al-A'la","Le Très-Haut",19],["Al-Ghashiyah","L'enveloppante",26],["Al-Fajr","L'aube",30],["Al-Balad","La cité",20],["Ash-Shams","Le soleil",15],["Al-Layl","La nuit",21],["Ad-Duhaa","Le jour montant",11],["Ash-Sharh","L'ouverture",8],["At-Tin","Les figues",8],["Al-'Alaq","L'adhérence",19],["Al-Qadr","La destinée",5],["Al-Bayyinah","La preuve",8],["Az-Zalzalah","Le séisme",8],["Al-'Adiyat","Les coursiers",11],["Al-Qari'ah","Le fracas",11],["At-Takathur","La course aux richesses",8],["Al-'Asr","Le temps",3],["Al-Humazah","Les calomniateurs",9],["Al-Fil","L'éléphant",5],["Quraysh","Les Quraysh",4],["Al-Ma'un","L'entraide",7],["Al-Kawthar","L'abondance",3],["Al-Kafirun","Les mécréants",6],["An-Nasr","Le secours",3],["Al-Masad","Les fibres",5],["Al-Ikhlas","La sincérité",4],["Al-Falaq","L'aube naissante",5],["An-Nas","Les humains",6]],HM=["mouharram","safar","rabia al awal","rabia ath-thani","joumada al oula","joumada ath-thania","rajab","chaabane","ramadan","chawwal","dhou al qi`da","dhou al-hijja"],HU=[20620,20649,20679,20708,20738,20768,20797,20827,20857,20886,20916,20945,20975,21004,21033,21063,21092,21122,21151,21181,21211,21240,21270,21300,21329,21359,21388,21418,21447,21476,21506,21535,21565,21594,21624,21654,21683,21713,21743,21773,21802,21831,21861,21890,21919,21949,21979,22008,22038,22068,22097,22127,22157,22186,22215,22245,22274,22303,22333,22362,22392,22422,22451,22481,22511,22540,22570,22599,22629,22658,22687,22717,22746,22776,22805,22835,22865,22894,22924,22954,22983,23013,23042,23072,23101,23130,23160,23189,23219,23249,23278,23308,23337,23367,23397,23426,23456,23485,23514,23544,23573,23603,23632,23662,23691,23721,23751,23781,23810,23840,23869,23898,23928,23957,23986,24016,24045,24075,24105,24135,24165,24194,24224,24253,24282,24312,24341,24370,24400,24429,24459,24489,24519,24548,24578,24608,24637,24666,24696,24725,24754,24784,24813,24843,24873,24902,24932,24962,24991,25021,25050,25080,25109,25138,25168,25197,25227,25256,25286,25316,25345,25375,25404,25434,25463,25493,25523,25552,25581,25611,25640,25670,25699,25729,25759,25788,25818,25847,25877,25907,25936,25965,25995,26024,26054,26083,26113,26142,26172,26202,26232,26261,26291,26320,26350,26379,26408,26438,26467,26496,26526,26556,26586,26615,26645,26675,26704,26734,26763,26792,26822,26851,26880,26910,26940,26969,26999,27029,27059,27088,27118,27147,27176,27205,27235,27264,27294,27324,27353,27383],H0=1448;
+function $(i){return document.getElementById(i)}
+function msg(t){$('err').style.display=t?'block':'none';$('err').innerHTML='';if(t)$('err').appendChild(document.createTextNode(t))}
+window.onerror=function(m,u,l){msg('Erreur : '+m+' (ligne '+l+'). Envoyez une photo de ce message.')};
+var J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+var MEM={s:0,p:0,t:0,xp:0,xf:0};
+try{var m0=JSON.parse(localStorage.getItem('rahim-ipad')||'{}');for(var k0 in MEM)if(typeof m0[k0]==='number')MEM[k0]=m0[k0]}catch(e){}
+function garde(){try{localStorage.setItem('rahim-ipad',JSON.stringify(MEM))}catch(e){}}
+/* horaires : formules de Rahim */
+var LAT=48.9372,LNG=2.1594,R=Math.PI/180;
+function ds(x){return Math.sin(x*R)}function dc(x){return Math.cos(x*R)}function dt(x){return Math.tan(x*R)}
+function fix(a,b){a=a-b*Math.floor(a/b);return a<0?a+b:a}
+function julian(y,m,d){if(m<=2){y--;m+=12}var A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sun(jd){var D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*ds(g)+.02*ds(2*g),360),e=23.439-36e-8*D,RA=fix(Math.atan2(dc(e)*ds(L),dc(L))/R,360)/15;return{decl:Math.asin(ds(e)*ds(L))/R,eqt:q/15-fix(RA,24)}}
+function horaires(date){
+ var y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate(),jd=julian(y,m,d)-LNG/360;
+ function mid(t){return fix(12-sun(jd+t).eqt,24)}
+ function sat(a,t,dir){var de=sun(jd+t).decl,x=(-ds(a)-ds(de)*ds(LAT))/(dc(de)*dc(LAT));return mid(t)+dir*Math.acos(x)/R/15}
+ var sr=sat(.833,.25,-1),ss=sat(.833,.75,1),dh=mid(.5),aa=-Math.atan(1/(1+dt(Math.abs(LAT-sun(jd+13/24).decl))))/R,
+ fj=sat(15,5/24,-1),as=sat(aa,13/24,1),is=sat(18,.75,1),im=sat(18,5/24,-1),n=fix(sr-ss,24),pf=n*15/60,pi=n*18/60;
+ if(isNaN(fj)||sr-fj>pf)fj=sr-pf;if(isNaN(is)||is-ss>pi)is=ss+pi;if(isNaN(im)||sr-im>pi)im=sr-pi;
+ var base=Date.UTC(y,m-1,d);function D(h){return new Date(Math.round((base+(h-LNG/15)*36e5)/6e4)*6e4)}
+ return[D(im),D(fj),D(sr),D(dh+1/60),D(as),D(ss),D(is)]}
+var N=['Début du jeûne','Fajr','Lever du soleil','Dhuhr','Asr','Maghrib','Isha'],PRI=[1,3,4,5,6];
+function p2(n){return(n<10?'0':'')+n}
+function hm(d){return p2(d.getHours())+':'+p2(d.getMinutes())}
+function hegire(d){var n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5),i=HU.length-2;while(i>=0&&HU[i]>n)i--;return i<0||n>=HU[i+1]?'':(n-HU[i]+1)+' '+HM[i%12]+' '+(H0+Math.floor(i/12))}
+var dernier='';
+function minute(){var now=new Date(),cle=now.getDate()+hm(now);if(cle===dernier)return;dernier=cle;
+ var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()),t=horaires(d),q=-1,at,i,h='';
+ for(i=0;i<5;i++)if(t[PRI[i]]>now){q=PRI[i];at=t[q];break}
+ if(q<0){q=1;at=horaires(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))[1]}
+ for(i=0;i<7;i++)h+='<div class="l'+(i===0||i===2?' g':'')+(i===q?' on':'')+'"><b>'+hm(t[i])+'</b>'+N[i]+'</div>';
+ $('cinq').innerHTML=h;$('date').innerHTML=J[now.getDay()]+' '+now.getDate()+' '+M[now.getMonth()];$('hij').innerHTML=hegire(d);
+ var mn=Math.ceil((at-now)/6e4),H=Math.floor(mn/60);$('pn').innerHTML=N[q]+' à '+hm(at);$('dans').innerHTML='dans '+(H?H+' h '+p2(mn%60):mn+' min')}
+minute();setInterval(minute,5000);
+/* Coran : une sourate à la fois, 15 versets par page */
+var PAR=15,texte=null,lu=0;
+function onglet(c){$('prieres').style.display=c?'none':'block';$('coran').style.display=c?'block':'none';$('o1').className=c?'b':'b on';$('o2').className=c?'b on':'b';if(c&&!lu)liste();window.scrollTo(0,0)}
+function bouton(p,t,f){var b=document.createElement('div');b.className='b';b.setAttribute('role','button');b.appendChild(document.createTextNode(t));b.onclick=f;p.appendChild(b)}
+function liste(){lu=0;msg('');$('lecture').style.display='none';$('choix').style.display='block';
+ var L=$('liste'),h='',i;if(!L.firstChild){for(i=0;i<114;i++)h+='<div class="s" role="button" data-n="'+(i+1)+'"><b>'+(i+1)+'. '+S[i][0]+'</b><span>'+S[i][1]+' · '+S[i][2]+' versets</span></div>';L.innerHTML=h}
+ $('reprise').innerHTML='';if(MEM.s)bouton($('reprise'),'Reprendre : '+S[MEM.s-1][0]+', verset '+(MEM.p*PAR+1),function(){ouvre(MEM.s,MEM.p)})}
+$('liste').onclick=function(e){var x=e.target;while(x&&x!==this){if(x.getAttribute('data-n')){ouvre(+x.getAttribute('data-n'),0);return}x=x.parentNode}};
+function ouvre(n,p){lu=n;msg('');$('choix').style.display='none';$('lecture').style.display='block';$('titre').innerHTML=n+'. '+S[n-1][0];$('versets').innerHTML='<p class="n">Chargement…</p>';$('suite').innerHTML='';window.scrollTo(0,0);
+ var x=new XMLHttpRequest();x.open('GET','ipad/s/'+n+'.json');
+ x.onload=function(){if(lu!==n)return;try{texte=JSON.parse(x.responseText)}catch(e){rate();return}page(p)};x.onerror=function(){if(lu===n)rate()};x.send()}
+function rate(){$('versets').innerHTML='';msg('Le texte ne se charge pas. Vérifiez le Wi-Fi, puis rouvrez la sourate.')}
+function page(p){var n=lu,h='',i,v,max=Math.ceil(texte.length/PAR);if(p>=max)p=0;
+ for(i=p*PAR;i<texte.length&&i<(p+1)*PAR;i++){v=texte[i];h+='<div class="v"><i>'+n+':'+(i+1)+'</i><div class="a" lang="ar">'+v[0]+'</div><div class="p">'+v[1]+'</div><div class="f">'+v[2]+'</div></div>'}
+ $('versets').innerHTML=h;MEM.s=n;MEM.p=p;garde();var U=$('suite');U.innerHTML='';
+ if(p>0)bouton(U,'‹ Versets précédents',function(){page(p-1)});
+ if(p<max-1)bouton(U,'Versets suivants ›',function(){page(p+1)});else if(n<114)bouton(U,'Sourate suivante ›',function(){ouvre(n+1,0)});
+ bouton(U,'Sourates',function(){liste();window.scrollTo(0,0)});window.scrollTo(0,0)}
+function vue(){$('versets').className='t'+MEM.t+(MEM.xp?' xp':'')+(MEM.xf?' xf':'');$('bp').className=MEM.xp?'b':'b on';$('bf').className=MEM.xf?'b':'b on'}
+$('bp').onclick=function(){MEM.xp=MEM.xp?0:1;garde();vue()};$('bf').onclick=function(){MEM.xf=MEM.xf?0:1;garde();vue()};
+$('taille').onclick=function(){MEM.t=(MEM.t+1)%3;garde();vue()};$('retour').onclick=function(){liste();window.scrollTo(0,0)};
+$('o1').onclick=function(){onglet(0)};$('o2').onclick=function(){onglet(1)};vue();
+</script>
 </body>
 </html>
