@@ -118,12 +118,15 @@ export function analyser(html) {
 // Annonces officielles de longue durée que ratpstatus.fr écarte (relevées dans l'appli Île-de-France Mobilités), avec date de fin.
 const ANNONCES = [{ fin: parisEpoch(2, 1, 2027, 1, 0, 0), texte: "Offre réduite jusqu'au 1er janvier : certains trains ne circulent pas." }];
 export const annonces = (t = Date.now() / 1000) => ANNONCES.filter((a) => a.fin > t).map((a) => a.texte);
-let memo = null;
+let memo = null, panne = 0;
 export async function rera() {
   if (memo && Date.now() - memo.t < 60000) return memo.d;
+  if (Date.now() - panne < 60000) throw new Error("source"); // source en panne : une seule tentative par minute
+  panne = Date.now();
   const r = await fetch(PAGE, { headers: { "user-agent": "ecran-maison (usage familial)" }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("source");
   const d = { ...analyser(await r.text()), infos: annonces() };
+  panne = 0;
   memo = { t: Date.now(), d };
   return d;
 }
