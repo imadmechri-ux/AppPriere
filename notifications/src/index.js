@@ -1,6 +1,7 @@
 // Rahim — service de notifications de prière (Web Push, RFC 8030/8291/8292), sans dépendance.
 // L'appli envoie la liste de ses prochains rappels ; chaque minute, le service envoie ceux de la minute.
 // Stockage (KV "RAHIM") : "vapid" = clés du service (créées au premier appel), "subs" = abonnements.
+import { rera } from "./rera.js";
 const NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 const SUBJECT = "https://imadmechri-ux.github.io/AppPriere/";
 const MAX_EVENTS = 1200;
@@ -170,6 +171,8 @@ export default {
     const sensitive = /^\/(sub|unsub|explain|bk)(\/|$)/.test(url.pathname);
     if (sensitive && !fromApp(req)) return json({ error: "origine" }, 403);
     if (sensitive && (await tooMany(env, req, url.pathname.split("/")[1]))) return json({ error: "trop de demandes" }, 429);
+    // Écran maison (iPad) : état du RER A au départ de Sartrouville. Lecture seule, sans lien avec les notifications.
+    if (url.pathname === "/rera") { try { return json(await rera()); } catch { return json({ error: "source" }, 502); } }
     if (url.pathname === "/key") return json({ key: (await vapid(env)).pub });
     // Sauvegarde automatique : contenu chiffré sur le téléphone (le service ne peut pas le lire). Dernière copie + une par jour gardée 8 jours.
     const mb = url.pathname.match(/^\/bk\/([a-f0-9]{64})$/);
