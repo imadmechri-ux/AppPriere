@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portail",
+  "main": "src/index.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "PORTAIL", "class_name": "Portail" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Portail"] }],
+  "observability": { "enabled": false }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portail</title>
+<meta name="theme-color" content="#12183a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Portail">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="attente"><p class="doux">Connexion…</p></main>
+
+<main id="entree" hidden>
+  <h1>Portail</h1>
+  <p class="doux" id="installer" hidden>Ajoute d’abord l’appli à ton écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ». Ouvre-la depuis l’icône, et tape ton code là-bas : il ne sert qu’une fois.</p>
+  <form id="form-code">
+    <label for="code">Ton code</label>
+    <input id="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+    <label class="ligne"><input id="voir" type="checkbox"> Afficher le code</label>
+    <button class="plein" type="submit">Entrer</button>
+    <p id="err-code" class="erreur" role="alert"></p>
+  </form>
+</main>
+
+<main id="accueil" hidden>
+  <header><h1>Portail</h1><p id="liaison"><i></i><span></span></p></header>
+  <p id="alerte" class="carte alerte" role="status" hidden></p>
+  <div class="centre">
+    <button id="bouton" type="button" aria-label="Actionner le portail, maintenir une seconde">
+      <svg class="anneau" viewBox="0 0 264 264" aria-hidden="true"><circle cx="132" cy="132" r="124"/><circle id="trait" cx="132" cy="132" r="124"/></svg>
+      <span><svg width="84" height="60" viewBox="0 0 84 60" aria-hidden="true"><path d="M6 4v52M78 4v52M18 14h48M18 48h48M18 14v34M30 14v34M42 14v34M54 14v34M66 14v34"/></svg><b id="mot">Actionner</b></span>
+    </button>
+    <div id="aide" aria-live="polite"><p id="titre"></p><p id="sous" class="doux"></p></div>
+  </div>
+  <div class="carte dernier"><span class="doux">Dernière action</span><span id="dernier">Aucune</span></div>
+</main>
+
+<main id="historique" hidden>
+  <h1>Historique</h1>
+  <p class="doux">Seuls les appuis faits dans l’appli sont notés, pas ceux de la télécommande.</p>
+  <div id="lignes"></div>
+</main>
+
+<main id="acces" hidden>
+  <h1>Accès</h1>
+  <p class="doux" id="acces-intro"></p>
+  <div id="nouveau" class="carte" hidden>
+    <p id="nouveau-titre"></p><p id="nouveau-code"></p>
+    <p class="doux">Valable 48 heures, pour un seul téléphone. Note-le : il ne sera plus affiché.</p>
+    <button id="copier" class="contour" type="button">Copier l’adresse et le code</button>
+  </div>
+  <div id="personnes"></div>
+  <form id="form-nom" hidden>
+    <label for="nom">Ajouter une personne</label>
+    <div class="cote"><input id="nom" maxlength="30" autocomplete="off" placeholder="Prénom" required><button class="plein" type="submit">Créer son code</button></div>
+    <p id="err-nom" class="erreur" role="alert"></p>
+  </form>
+  <button id="autres" class="contour" type="button" hidden>Déconnecter mes autres téléphones</button>
+  <button id="sortir" class="contour" type="button">Me déconnecter</button>
+</main>
+
+<nav id="nav" aria-label="Navigation" hidden>
+  <button type="button" data-vue="accueil">Portail</button>
+  <button type="button" data-vue="historique">Historique</button>
+  <button type="button" data-vue="acces">Accès</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

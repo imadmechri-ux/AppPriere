@@ -1,0 +1,15 @@
+{
+  "name": "portail",
+  "private": true,
+  "description": "Appli Portail : commande d'un portail par un Shelly, avec accès par personne et historique",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.45.0" },
+  "cloudflare": {
+    "bindings": {
+      "SHELLY_CLE": { "description": "Appli Shelly > Paramètres > Paramètres utilisateur > Autorisations : la clé d'autorisation cloud. Ne la donne à personne." },
+      "SHELLY_SERVEUR": { "description": "Le serveur affiché juste à côté de la clé, par exemple shelly-123-eu.shelly.cloud" },
+      "SHELLY_APPAREIL": { "description": "Appli Shelly > Portail > Paramètres > Informations sur l'appareil : l'identifiant (Device Id), 12 caractères" },
+      "CODE_ADMIN": { "description": "Le code secret que tu inventes pour entrer dans l'appli : 10 caractères minimum, jamais utilisé ailleurs" }
+    }
+  }
+}
